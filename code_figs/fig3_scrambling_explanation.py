@@ -160,10 +160,6 @@ def main():
     # Label each individual editable shape for Inkscape's Objects panel.
     for panel_node in [A,B]:
         for index,node in enumerate(panel_node):
-            if node.get('fill') in [green, red]:
-                node.set('stroke', '#ffffff')
-                node.set('stroke-width', '0.6')
-                node.set('stroke-linejoin', 'round')
             if not node.get('id'):node.set('id',f'{panel_node.get("id")}-shape-{index+1}')
             if not node.get('{'+I+'}label'):
                 label(node, 'Fitness contour' if node.tag.endswith('ellipse') else 'Mutation arrow' if node.get('fill') in [green,red] else 'Scrambling arrow')
