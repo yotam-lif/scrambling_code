@@ -1,4 +1,4 @@
-r"""Figure S9: measurement error of the three ancestral libraries, and a two-parameter fit.
+r"""Figure S6: measurement error of the three ancestral libraries, and a two-parameter fit.
 
 Figure 4 adds noise to the simulated walks by giving each simulated mutation the published error
 of the empirical gene at its own effect rank.  This figure shows that error against the effect
@@ -34,8 +34,8 @@ this one (a tied to s0), s0 (1 + d/b)^g and s0 + A (1 - exp(-d/b)).  All four si
 tau_bins in every library except Ara-2 and Ara+4 (which Limdi et al. drop on quality grounds), so
 the two-parameter form is kept.  REL606: tau = 0.457 vs tau_bins = 0.451; REL607: 0.443 vs 0.435.
 
-Run from anywhere:  python code_figs/figS9_meas_error.py
-Output:             figs_paper/figS9_meas_error.pdf
+Run from anywhere:  python code_figs/figS6_meas_error.py
+Output:             figs_paper/figS6_meas_error.pdf
 """
 
 import colorsys
@@ -118,7 +118,7 @@ ANCESTOR_NAMES = {"REL606": "REL606", "REL607": "REL607", "0K": "REL607"}
 # Bottom-row s window per medium: the DM25 effects stop near -0.23.
 REL_XLIM = {"LB": (-0.62, 0.12), "DM25": (-0.25, 0.11)}
 
-OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS9_meas_error.pdf")
+OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS6_meas_error.pdf")
 
 
 # ───────────────────────────────────── Model ─────────────────────────────────────

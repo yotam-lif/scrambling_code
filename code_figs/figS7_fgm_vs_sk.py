@@ -29,7 +29,7 @@ Data and cache
 data/sim/PSPIN/N1500_P2_pure_repeats10.pkl (J, initial genotype and flip sequence; replayed
 here) and data/sim/FGM/fgm_rps1000_n4_sig0.05.pkl, N = 4000, first 100 walks (flips and trajectory; the mutation
 vectors are regenerated from the seed, which is the replicate index). The aggregated curves are
-cached in data/sim/cache/figSX_fgm_vs_sk_cache.pkl; delete it or pass --refresh to rebuild.
+cached in data/sim/cache/figS7_fgm_vs_sk_cache.pkl; delete it or pass --refresh to rebuild.
 """
 
 import argparse
@@ -75,8 +75,8 @@ SK_FILE = os.path.join(_REPO_ROOT, "data", "sim", "PSPIN", f"N{SK_N}_P2_pure_rep
 FGM_N_DIM, FGM_N_LOCI, FGM_SIGMA = 4, 4000, 0.05
 FGM_REPS = 100          # walks used, out of the 1000 stored
 FGM_FILE = os.path.join(_REPO_ROOT, "data", "sim", "FGM", f"fgm_rps1000_n{FGM_N_DIM}_sig{FGM_SIGMA}.pkl")
-CACHE_PATH = os.path.join(_REPO_ROOT, "data", "sim", "cache", "figSX_fgm_vs_sk_cache.pkl")
-OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figSX_fgm_vs_sk.pdf")
+CACHE_PATH = os.path.join(_REPO_ROOT, "data", "sim", "cache", "figS7_fgm_vs_sk_cache.pkl")
+OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS7_fgm_vs_sk.pdf")
 
 PHI_GRID = np.linspace(0.01, 1.0, 100)       # panel C
 WALK_GRID = np.linspace(0.0, 100.0, 101)     # panel D, percent of the walk

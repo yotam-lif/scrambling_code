@@ -174,10 +174,10 @@ def parameter_intervals(effects, cut, fit, heavy):
             survival = cauchy_fgm_survival(
                 cut, n=n, r=params["r"], sigma=params["sigma"], mu=params["mu"])
         else:
-            log_density = cmn_fgm.fgm_fitness_dfe_logpdf(
+            log_density = cmn_fgm.fgm_dfe_logpdf(
                 effects, n=n, r=params["r"], sigma=params["sigma"])
-            survival = cmn_fgm.fgm_fitness_survival_many_eps(
-                cut, n=n, r=params["r"], sigma=params["sigma"], eps=np.array([0.0]))[0]
+            survival = cmn_fgm.fgm_survival(
+                cut, n=n, r=params["r"], sigma=params["sigma"])
         if np.any(~np.isfinite(log_density)) or not np.isfinite(survival) or survival <= 0:
             raise ValueError("nonfinite likelihood while calculating confidence intervals")
         return float(-np.sum(log_density) + len(effects) * np.log(survival))

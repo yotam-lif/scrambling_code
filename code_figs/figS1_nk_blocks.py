@@ -1,6 +1,6 @@
-"""Export the editable Inkscape schematic for supplementary Figure SX.
+"""Export the editable Inkscape schematic for supplementary Figure S1.
 
-Edit ext_svg/figSX_nk_blocks.svg in Inkscape, then run this script to
+Edit ext_svg/figS1_nk_blocks.svg in Inkscape, then run this script to
 refresh the vector PDF in figs_paper. Use --png for a preview alongside it.
 The SVG is the source of truth; this script does not overwrite manual edits.
 """
@@ -16,7 +16,7 @@ def main():
     parser.add_argument("--png", action="store_true", help="also export a 300-dpi PNG")
     args = parser.parse_args()
     script_dir = Path(__file__).resolve().parent
-    source = script_dir / "ext_svg" / "figSX_nk_blocks.svg"
+    source = script_dir / "ext_svg" / "figS1_nk_blocks.svg"
     out_dir = script_dir.parent / "figs_paper"
     inkscape = shutil.which("inkscape")
     if inkscape is None:

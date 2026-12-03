@@ -213,6 +213,20 @@ def fgm_dfe_pdf(s, n, sigma, r):
     return np.exp(fgm_dfe_logpdf(s, n, sigma, r))
 
 
+def fgm_survival(cut, n, sigma, r):
+    """``P(s >= cut)`` for the log-fitness FGM DFE, with no measurement error.
+
+    ``s >= cut`` is ``|r + delta|^2 / sigma^2 <= (r^2 - 2 cut) / sigma^2``, a noncentral
+    chi-square CDF with ``n`` degrees of freedom and noncentrality ``r^2 / sigma^2``.
+    A cut at or above the support edge ``r^2 / 2`` leaves no mass.
+    """
+    s2 = float(sigma) ** 2
+    y = (float(r) ** 2 - 2.0 * float(cut)) / s2
+    if y <= 0.0:
+        return 0.0
+    return float(ncx2.cdf(y, df=float(n), nc=float(r) ** 2 / s2))
+
+
 def fgm_fitness_dfe_logpdf(s, n, sigma, r):
     r"""Exact density of the absolute fitness effect ``s = w_mut - w_0``.
 

@@ -1,4 +1,4 @@
-r"""Paired-effect density panels shared by fig2 row 2 and figs S1-S4.
+r"""Paired-effect density panels shared by fig2 row 2 and figs S8-S11.
 
 The same panel is drawn eleven times across the paper -- once per pair of fitness-effect
 measurements of the same knockouts on two backgrounds (or on the same background twice, for

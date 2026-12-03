@@ -35,7 +35,7 @@ Built from the stored adaptive walks: data/sim/NK/N_{N}_K_{K}_repeats_*.pkl (whi
 at every step, so the NK walks are read, not replayed) and the pure p-spin runs (which carry J and
 the flip sequence, so each walk is replayed through cmn_pspin's incremental updates) --
 data/sim/PSPIN/N{2000,1000}_P2_pure_repeats10.pkl and N500_P3_pure_repeats10.pkl, plus
-data/sim/PSPIN/N300_P4_pure_repeats5/ for p=4, one pickle per replicate because a single N=300 p=4 landscape is ~9 GB and must be streamed alone. The aggregated per-anchor curves are cached in data/sim/cache/figS6_nk_pspin_cache.pkl;
+data/sim/PSPIN/N300_P4_pure_repeats5/ for p=4, one pickle per replicate because a single N=300 p=4 landscape is ~9 GB and must be streamed alone. The aggregated per-anchor curves are cached in data/sim/cache/figS2_nk_pspin_cache.pkl;
 delete it or pass --refresh to rebuild.
 """
 
@@ -124,7 +124,7 @@ PSPIN_FILES = {(2, 2000): "../data/sim/PSPIN/N2000_P2_pure_repeats10.pkl",
 P_COLORS = dict(zip(PSPIN_RUNS, sns.color_palette("CMRmap", len(PSPIN_RUNS) + 1)))
 
 # Aggregated per-anchor curves, keyed by model, size, connectivity, replicates and anchor set.
-CACHE_PATH = "../data/sim/cache/figS6_nk_pspin_cache.pkl"
+CACHE_PATH = "../data/sim/cache/figS2_nk_pspin_cache.pkl"
 N_REPEATS = 10
 # p=4 was run with fewer replicates than the rest (each landscape is ~9 GB).
 PSPIN_REPEATS = {2: N_REPEATS, 3: N_REPEATS, 4: 5}
@@ -156,7 +156,7 @@ SERIES_LEGEND_KW = {"fontsize": 13, "handlelength": 1.2, "labelspacing": 0.25, "
 NK_YORDER = {0.0: -1, 0.75: -1}
 PSPIN_YORDER = {0.0: -2, 0.75: -2}
 
-OUT_PATH = "../figs_paper/figS6_nk_pspin_scramble.pdf"
+OUT_PATH = "../figs_paper/figS2_nk_pspin_scramble.pdf"
 
 
 # ───────────────────────────────────── Autocorrelation ─────────────────────────────────────

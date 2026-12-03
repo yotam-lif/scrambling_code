@@ -69,11 +69,11 @@ obtained by removing exactly 0%, 2%, 5% and 10% of the LARGEST-MAGNITUDE early e
     deleterious fraction, which left a one-sided subset: the whole beneficial tail kept, only the
     deleterious one trimmed.  Ranking on |s| drops the largest effects of EITHER sign, so the
     retained set is symmetric about zero and each rung is a statement about the near-neutral bulk.
-    It is the rule ``cmn/cmn_scatter.py`` applies in fig1 and figs S3-S4 and the rule the walk
+    It is the rule ``cmn/cmn_scatter.py`` applies in fig1 and figs S10-S11 and the rule the walk
     caches behind the simulated columns are generated under, so a measured number, its scatter
     panel and its simulated counterpart all mean the same thing.
 
-The 2% rung is the one fig1 F and figs S3-S4 report, and it is here because the Couce DFE is
+The 2% rung is the one fig1 F and figs S10-S11 report, and it is here because the Couce DFE is
 compact: its 5% cut already sits inside the bulk, so by r_95 the ladder is no longer removing a
 tail at all.  That is also why r_95 and r_90 fall so much faster here than in TableS1 -- they are
 eating signal, not tail.
@@ -184,7 +184,7 @@ COLUMNS = ["dataset", "transition", "kind", "delta_gen", "n_fixed_mut",
 WALK_DIR = cmn_walksim.WALK_DIR
 
 # Fractions of the EARLY side removed, LARGEST |effect| first.  0.00 keeps every matched pair,
-# so the subsets are nested.  The 2% rung is the one fig1 F and figs S3-S4 report; TableS1's
+# so the subsets are nested.  The 2% rung is the one fig1 F and figs S10-S11 report; TableS1's
 # 5%/10% rungs are kept for comparability of shape, not of value -- see the docstring on why
 # they eat signal rather than tail in this dataset.
 TAIL_EXCLUSIONS = (0.00, 0.02, 0.05, 0.10)

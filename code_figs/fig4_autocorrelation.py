@@ -37,6 +37,7 @@ prediction for the pooled histogram it is drawn against.
 
     canonical    Fisher's Geometric Model with isotropic Gaussian mutation vectors:
                  delta ~ N(0, sigma^2 I_n), s = -x.delta - ||delta||^2 / 2.
+                 Fitted on that log-fitness effect, as the heavy-tailed model is.
     heavy-tailed The same geometry with a beta-prime radial mixture on the mutation
                  length -- delta = sqrt(q) omega with q = sigma^2 T and
                  T ~ BetaPrime(n/2, mu).  mu = 1/2 recovers a radial Cauchy; the
@@ -77,7 +78,7 @@ Only the noisy simulation is drawn, as a solid curve labelled "Simulations": ran
 measurement noise is added, each simulated mutation being assigned the published error of the
 empirical gene at its own effect rank, drawn fresh at every step for the endpoint and once per
 replicate for the ancestor.  The latent (noise-free) correlation is still in the caches but is
-not drawn, here or in figS8.  The band is the 16-84% interval over walk x noise replicates.
+not drawn, here or in figS13.  The band is the 16-84% interval over walk x noise replicates.
 Filled stars are the measured correlations.
 
 Where the markers sit
@@ -204,6 +205,12 @@ MU_BOUNDS = (0.10, 5.0)
 PLOT_DX = 1.0e-4
 DFE_Y_LIMITS = (1.0e-2, 1.0e2)   # shared by both DFE panels
 MAX_INTEGER_EVALUATIONS = 10  # ceiling on the integer-n profile search
+# The scale the measured effects are read on, for BOTH models: log fitness.  The canonical
+# model used to be fitted to the absolute fitness difference W(r + delta) - W(r) while the
+# heavy-tailed one was fitted to the log-fitness effect.  A cached entry without this marker
+# predates the switch; ``load_or_fit`` refits its canonical half and keeps its heavy-tailed
+# half, which the walk caches are built from, exactly as stored.
+EFFECT_SCALE = "log_fitness"
 
 # The fit cache keeps its old name: TableS4_fgm_params.py and cmn/cmn_walksim.py both read it
 # by this path, and renaming it would silently strand them on a stale copy.
@@ -288,18 +295,21 @@ DATASETS = {
 
 # ─────────────────────────────────── Likelihoods ──────────────────────────────────
 class CanonicalLikelihood:
-    """Exact conditional Gaussian-mutation FGM likelihood, no error convolution."""
+    """Exact conditional Gaussian-mutation FGM likelihood, no error convolution.
+
+    The measured effects are treated as LOG-fitness effects, s = -x.delta - ||delta||^2 / 2,
+    exactly as in ``HeavyLikelihood``, so the two models differ only in the mutation law.
+    """
 
     def __init__(self, effects, lower_cut):
         self.effects = np.asarray(effects, dtype=float)
         self.lower_cut = float(lower_cut)
 
     def survival(self, n, r, sigma):
-        return float(cmn_fgm.fgm_fitness_survival_many_eps(
-            self.lower_cut, n=n, sigma=sigma, r=r, eps=np.array([0.0]))[0])
+        return cmn_fgm.fgm_survival(self.lower_cut, n=n, sigma=sigma, r=r)
 
     def loglik(self, n, r, sigma):
-        log_density = cmn_fgm.fgm_fitness_dfe_logpdf(
+        log_density = cmn_fgm.fgm_dfe_logpdf(
             self.effects, n=n, sigma=sigma, r=r)
         survival = self.survival(n=n, r=r, sigma=sigma)
         if (np.any(~np.isfinite(log_density))
@@ -308,7 +318,7 @@ class CanonicalLikelihood:
         return float(np.sum(log_density) - self.effects.size * np.log(survival))
 
     def pdf(self, grid, n, r, sigma):
-        return (cmn_fgm.fgm_fitness_dfe_pdf(grid, n=n, sigma=sigma, r=r)
+        return (cmn_fgm.fgm_dfe_pdf(grid, n=n, sigma=sigma, r=r)
                 / self.survival(n=n, r=r, sigma=sigma))
 
 
@@ -382,7 +392,8 @@ def multistart_interior(likelihood, starts, heavy, label, fixed_n=None):
         theta = np.asarray(result.x, dtype=float)
         parameters = unpack(theta, heavy, fixed_n)
         margin = 2.0e-3
-        return bool(np.isfinite(result.fun)
+        # 1e100 is the objective's stand-in for an infeasible point, not a likelihood.
+        return bool(np.isfinite(result.fun) and result.fun < 1.0e99
                     and np.all(theta > lower + margin)
                     and np.all(theta < upper - margin)
                     and (fixed_n is not None
@@ -431,6 +442,21 @@ HEAVY_STARTS = ((4.0, 1.0e-4, 4.0e-3, 0.13), (4.0, 1.0e-4, 4.0e-3, 0.25),
                 (10.0, 2.5e-4, 4.0e-3, 0.20), (12.0, 2.0e-4, 2.5e-3, 0.35),
                 (30.0, 2.0e-4, 2.0e-3, 0.20), (10.0, 9.0e-3, 1.6e-2, 1.30),
                 (6.0, 2.6e-3, 1.0e-2, 1.02), (20.0, 5.0e-3, 1.2e-2, 0.80))
+
+
+def feasible_starts(starts, effects):
+    """Lift each start's radius above the support edge.
+
+    A log-fitness effect cannot exceed r^2 / 2, so a start with r below sqrt(2 max(s)) has
+    zero likelihood and a flat objective the optimiser cannot leave.  Starts are
+    (n, C, A, ...) with r = A / sigma and sigma = sqrt(C / n); raising A moves r alone.
+    """
+    edge = np.sqrt(2.0 * max(float(np.max(effects)), 0.0))
+    lifted = []
+    for n, c_scale, a_scale, *rest in starts:
+        sigma = np.sqrt(c_scale / n)
+        lifted.append((n, c_scale, max(a_scale, 1.05 * edge * sigma), *rest))
+    return lifted
 
 
 def integer_n_fit(likelihood, continuous, heavy, label):
@@ -501,22 +527,31 @@ def integer_n_fit(likelihood, continuous, heavy, label):
     }
 
 
-def fit_dataset(label, config):
+def fit_dataset(label, config, heavy_from=None):
+    """Fit both models to one dataset.
+
+    ``heavy_from`` is a stored entry whose heavy-tailed fits are reused as they are, so
+    that only the canonical model is refitted.
+    """
     effects = retained_effects(config)
     cut = config["lower_cut"]
     print(f"{label}: N={effects.size} above cut {cut} "
           f"range=({effects.min():.4f}, {effects.max():.4f})", flush=True)
 
     canonical_fit, canonical_diagnostics = multistart_interior(
-        CanonicalLikelihood(effects, cut), CANONICAL_STARTS,
+        CanonicalLikelihood(effects, cut), feasible_starts(CANONICAL_STARTS, effects),
         heavy=False, label=f"{label} canonical")
-    # Seed the heavy search with the canonical solution as well as the fixed starts.
-    heavy_starts = list(HEAVY_STARTS) + [(
-        canonical_fit["n"], canonical_fit["C_n_sigma2"],
-        max(canonical_fit["A_r_sigma"], A_BOUNDS[0]), 0.25)]
-    heavy_fit, heavy_diagnostics = multistart_interior(
-        HeavyLikelihood(effects, cut), heavy_starts, heavy=True,
-        label=f"{label} heavy-tailed")
+    if heavy_from is None:
+        # Seed the heavy search with the canonical solution as well as the fixed starts.
+        heavy_starts = list(HEAVY_STARTS) + [(
+            canonical_fit["n"], canonical_fit["C_n_sigma2"],
+            max(canonical_fit["A_r_sigma"], A_BOUNDS[0]), 0.25)]
+        heavy_fit, heavy_diagnostics = multistart_interior(
+            HeavyLikelihood(effects, cut), heavy_starts, heavy=True,
+            label=f"{label} heavy-tailed")
+    else:
+        heavy_fit = heavy_from["heavy_tailed_full_mle"]["fit"]
+        heavy_diagnostics = heavy_from["heavy_tailed_full_mle"]["diagnostics"]
 
     print(f"  canonical    n={canonical_fit['n']:.3f}  r={canonical_fit['r']:.4f}  "
           f"sigma={canonical_fit['sigma']:.5f}  loglik={canonical_fit['loglik']:.2f}")
@@ -529,9 +564,12 @@ def fit_dataset(label, config):
     canonical_integer = integer_n_fit(
         CanonicalLikelihood(effects, cut), canonical_fit, heavy=False,
         label=f"{label} canonical")
-    heavy_integer = integer_n_fit(
-        HeavyLikelihood(effects, cut), heavy_fit, heavy=True,
-        label=f"{label} heavy-tailed")
+    if heavy_from is None:
+        heavy_integer = integer_n_fit(
+            HeavyLikelihood(effects, cut), heavy_fit, heavy=True,
+            label=f"{label} heavy-tailed")
+    else:
+        heavy_integer = heavy_from["heavy_tailed_integer_n"]
 
     # Both models are maximised on the same sample, so their logliks compare directly.
     comparison = {
@@ -555,6 +593,7 @@ def fit_dataset(label, config):
             "minimum": float(effects.min()),
             "maximum": float(effects.max()),
         },
+        "effect_scale": EFFECT_SCALE,
         "canonical_full_mle": {"fit": canonical_fit,
                                "diagnostics": canonical_diagnostics},
         "heavy_tailed_full_mle": {"fit": heavy_fit, "diagnostics": heavy_diagnostics},
@@ -585,20 +624,28 @@ def load_or_fit(refit):
                if label not in entries or "canonical_integer_n" not in entries[label]
                or entries[label]["dataset"].get("observed_lower_cut")
                != DATASETS[label]["lower_cut"]]
-    if not missing:
+    # An entry whose canonical model was fitted on another effect scale has only that half
+    # refitted; see EFFECT_SCALE.
+    stale_canonical = [label for label in DATASETS if label not in missing
+                       and entries[label].get("effect_scale") != EFFECT_SCALE]
+    if not missing and not stale_canonical:
         print(f"Loaded cached fits from {FIT_JSON}")
         return stored
     if entries:
-        print(f"Cached: {', '.join(sorted(entries))}; fitting: {', '.join(missing)}")
+        print(f"Cached: {', '.join(sorted(entries))}; fitting: {', '.join(missing) or 'none'}; "
+              f"refitting canonical only: {', '.join(stale_canonical) or 'none'}")
 
     started = time.perf_counter()
     for label in missing:
         entries[label] = fit_dataset(label, DATASETS[label])
+    for label in stale_canonical:
+        entries[label] = fit_dataset(label, DATASETS[label], heavy_from=entries[label])
     payload = {
         "analysis": ("Canonical Gaussian and heavy-tailed beta-prime FGM DFE fits, "
                      "full unbinned MLE, no measurement-error convolution"),
         "likelihood": {
             "measurement_error_convolution": False,
+            "effect_scale": EFFECT_SCALE,
             "conditional_on_s_at_least": {label: config["lower_cut"]
                                           for label, config in DATASETS.items()},
             "lower_tail_trim": None,
@@ -609,7 +656,8 @@ def load_or_fit(refit):
     os.makedirs(os.path.dirname(FIT_JSON), exist_ok=True)
     with open(FIT_JSON, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2)
-    print(f"Saved {FIT_JSON}  (fitted {len(missing)} of {len(DATASETS)} datasets)")
+    print(f"Saved {FIT_JSON}  (fitted {len(missing)} of {len(DATASETS)} datasets, "
+          f"canonical-only refit of {len(stale_canonical)})")
     return payload
 
 

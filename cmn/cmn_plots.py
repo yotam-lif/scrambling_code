@@ -1,4 +1,4 @@
-r"""Subset-DFE panels shared by fig2 row 1 (experiment) and fig S5 (simulations).
+r"""Subset-DFE panels shared by fig2 row 1 (experiment) and fig S12 (simulations).
 
 Each row of either figure shows one transition t1 -> t2 three ways:
 

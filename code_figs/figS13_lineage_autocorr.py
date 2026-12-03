@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Figure S8: the autocorrelation panel of Figure 4, for every lineage it does not draw.
+r"""Figure S13: the autocorrelation panel of Figure 4, for every lineage it does not draw.
 
 Figure 4 shows three columns, chosen because each has a fitted ancestral DFE drawn above it:
 REL606 -> Ara-1, REL607 -> Ara+2, and the Couce 0K -> 15K span.  This sheet is the same panel
@@ -56,13 +56,13 @@ substitution count itself.
 
 SUBSETS.  Two per panel, as in Figure 4: the whole library (r_All), and the library minus its
 largest-|s| ancestral fraction (r_Bulk) -- in LB the pooled Limdi half-max edge p* from Table S5
-(also fig2 D-E and figs S1-S2); in DM25 2%, since the Couce effects are compact enough that a
+(also fig2 D-E and figs S8-S9); in DM25 2%, since the Couce effects are compact enough that a
 10% cut would reach inside the bulk.
 
 Reads the caches written by ``code_figs/sim_walk_caches.py``; it does not re-run them.
 
-Run from anywhere:  python code_figs/figS8_lineage_autocorr.py
-Output:             figs_paper/figS8_lineage_autocorr.pdf
+Run from anywhere:  python code_figs/figS13_lineage_autocorr.py
+Output:             figs_paper/figS13_lineage_autocorr.pdf
 """
 
 import os
@@ -304,7 +304,7 @@ def build(path):
 
 
 def main():
-    build(os.path.join(OUT_DIR, "figS8_lineage_autocorr.pdf"))
+    build(os.path.join(OUT_DIR, "figS13_lineage_autocorr.pdf"))
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
   "analysis": "Canonical Gaussian and heavy-tailed beta-prime FGM DFE fits, full unbinned MLE, no measurement-error convolution",
   "likelihood": {
     "measurement_error_convolution": false,
+    "effect_scale": "log_fitness",
     "conditional_on_s_at_least": {
       "limdi_REL607": -0.5,
       "couce_0K": -0.2,
@@ -19,21 +20,22 @@
         "minimum": -0.49933528522611026,
         "maximum": 0.10183779193387929
       },
+      "effect_scale": "log_fitness",
       "canonical_full_mle": {
         "fit": {
-          "n": 3.0803848677540016,
-          "r": 0.46361598576624735,
-          "sigma": 0.17663696859081476,
-          "loglik": 4298.305534724598,
-          "C_n_sigma2": 0.09610991362472576,
-          "A_r_sigma": 0.08189172231599226
+          "n": 3.5068400701085642,
+          "r": 0.45152610791895875,
+          "sigma": 0.13839635305831877,
+          "loglik": 4688.530399347115,
+          "C_n_sigma2": 0.06716843851797032,
+          "A_r_sigma": 0.062489566646600755
         },
         "diagnostics": {
           "converged": false,
           "message": "Desired error not necessarily achieved due to precision loss.",
           "starts": 8,
-          "interior_bounded_candidates": 7,
-          "interior_polished_candidates": 7,
+          "interior_bounded_candidates": 2,
+          "interior_polished_candidates": 2,
           "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
         }
       },
@@ -57,81 +59,81 @@
         }
       },
       "canonical_integer_n": {
-        "continuous_n": 3.0803848677540016,
+        "continuous_n": 3.5068400701085642,
         "neighbours_of_continuous_n": [
           3,
           4
         ],
         "n_tested": [
-          2,
           3,
-          4
+          4,
+          5
         ],
-        "chosen_n": 3,
+        "chosen_n": 4,
         "beat_continuous_mle": false,
         "candidates": {
           "3": {
             "fit": {
               "n": 3.0,
-              "r": 0.46360398542711534,
-              "sigma": 0.17724110693043466,
-              "loglik": 4297.928988063581,
-              "C_n_sigma2": 0.09424322995777731,
-              "A_r_sigma": 0.08216968355446302
+              "r": 0.45144245752334833,
+              "sigma": 0.14057076949224037,
+              "loglik": 4678.925604108992,
+              "C_n_sigma2": 0.05928042370692173,
+              "A_r_sigma": 0.06345961363552512
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 2,
+              "interior_polished_candidates": 2,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           },
           "4": {
             "fit": {
               "n": 4.0,
-              "r": 0.46379728265333325,
-              "sigma": 0.1683469672779066,
-              "loglik": 4253.709159481289,
-              "C_n_sigma2": 0.11336280556667422,
-              "A_r_sigma": 0.07807886596642269
+              "r": 0.45162991256201507,
+              "sigma": 0.1357966747771813,
+              "loglik": 4680.070808419594,
+              "C_n_sigma2": 0.07376294752215819,
+              "A_r_sigma": 0.061329840355830785
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 5,
+              "interior_polished_candidates": 5,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           },
-          "2": {
+          "5": {
             "fit": {
-              "n": 2.0,
-              "r": 0.5229966959027648,
-              "sigma": 0.21921440831378505,
-              "loglik": 3865.5289685165126,
-              "C_n_sigma2": 0.09610991362472575,
-              "A_r_sigma": 0.11464841124238914
+              "n": 5.0,
+              "r": 0.451992374748027,
+              "sigma": 0.12982922567497704,
+              "loglik": 4616.91212486519,
+              "C_n_sigma2": 0.08427813919682059,
+              "A_r_sigma": 0.058681820024530394
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 5,
+              "interior_polished_candidates": 5,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           }
         },
         "fit": {
-          "n": 3.0,
-          "r": 0.46360398542711534,
-          "sigma": 0.17724110693043466,
-          "loglik": 4297.928988063581,
-          "C_n_sigma2": 0.09424322995777731,
-          "A_r_sigma": 0.08216968355446302
+          "n": 4.0,
+          "r": 0.45162991256201507,
+          "sigma": 0.1357966747771813,
+          "loglik": 4680.070808419594,
+          "C_n_sigma2": 0.07376294752215819,
+          "A_r_sigma": 0.061329840355830785
         }
       },
       "heavy_tailed_integer_n": {
@@ -219,11 +221,11 @@
       "loglik_comparison": {
         "sample": "all effects above the cut",
         "N": 3497,
-        "canonical_loglik": 4297.928988063581,
+        "canonical_loglik": 4680.070808419594,
         "heavy_loglik": 7735.8177646273125,
-        "continuous_n_canonical_loglik": 4298.305534724598,
+        "continuous_n_canonical_loglik": 4688.530399347115,
         "continuous_n_heavy_loglik": 7735.853008272161,
-        "heavy_minus_canonical": 3437.888776563732
+        "heavy_minus_canonical": 3055.7469562077185
       }
     },
     "couce_0K": {
@@ -234,21 +236,22 @@
         "minimum": -0.195664065918768,
         "maximum": 0.0969917164590145
       },
+      "effect_scale": "log_fitness",
       "canonical_full_mle": {
         "fit": {
-          "n": 5.650274815249955,
-          "r": 0.4526183214511566,
-          "sigma": 0.048767446684891066,
-          "loglik": 33061.84905378457,
-          "C_n_sigma2": 0.013437844370500955,
-          "A_r_sigma": 0.022073039859974167
+          "n": 5.947447217909627,
+          "r": 0.441809769783736,
+          "sigma": 0.04397128122896774,
+          "loglik": 33314.029622592556,
+          "C_n_sigma2": 0.011499232022146824,
+          "A_r_sigma": 0.01942694163686615
         },
         "diagnostics": {
           "converged": false,
           "message": "Desired error not necessarily achieved due to precision loss.",
           "starts": 8,
-          "interior_bounded_candidates": 6,
-          "interior_polished_candidates": 6,
+          "interior_bounded_candidates": 8,
+          "interior_polished_candidates": 8,
           "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
         }
       },
@@ -272,7 +275,7 @@
         }
       },
       "canonical_integer_n": {
-        "continuous_n": 5.650274815249955,
+        "continuous_n": 5.947447217909627,
         "neighbours_of_continuous_n": [
           5,
           6
@@ -288,65 +291,65 @@
           "5": {
             "fit": {
               "n": 5.0,
-              "r": 0.4524006239845063,
-              "sigma": 0.04907411057694513,
-              "loglik": 33054.36781963644,
-              "C_n_sigma2": 0.012041341644591188,
-              "A_r_sigma": 0.022201158246494636
+              "r": 0.44136608578631364,
+              "sigma": 0.04435349426711307,
+              "loglik": 33300.480860330645,
+              "C_n_sigma2": 0.00983616226851416,
+              "A_r_sigma": 0.019576128155621396
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 2,
+              "interior_polished_candidates": 2,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           },
           "6": {
             "fit": {
               "n": 6.0,
-              "r": 0.45277829464237873,
-              "sigma": 0.04858248377326393,
-              "loglik": 33059.734756073594,
-              "C_n_sigma2": 0.014161546377476717,
-              "A_r_sigma": 0.02199709415234948
+              "r": 0.44184405562791307,
+              "sigma": 0.043947237142048456,
+              "loglik": 33313.988928552084,
+              "C_n_sigma2": 0.01158815791451666,
+              "A_r_sigma": 0.019417825492484345
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 3,
+              "interior_polished_candidates": 3,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           },
           "7": {
             "fit": {
               "n": 7.0,
-              "r": 0.4535779499389448,
-              "sigma": 0.047977230728834676,
-              "loglik": 33031.20594113638,
-              "C_n_sigma2": 0.016112702678854868,
-              "A_r_sigma": 0.021761413957732578
+              "r": 0.442889726399965,
+              "sigma": 0.04342473993193572,
+              "loglik": 33298.187370818734,
+              "C_n_sigma2": 0.01319995626709377,
+              "A_r_sigma": 0.019232371187444645
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 5,
+              "interior_polished_candidates": 5,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           }
         },
         "fit": {
           "n": 6.0,
-          "r": 0.45277829464237873,
-          "sigma": 0.04858248377326393,
-          "loglik": 33059.734756073594,
-          "C_n_sigma2": 0.014161546377476717,
-          "A_r_sigma": 0.02199709415234948
+          "r": 0.44184405562791307,
+          "sigma": 0.043947237142048456,
+          "loglik": 33313.988928552084,
+          "C_n_sigma2": 0.01158815791451666,
+          "A_r_sigma": 0.019417825492484345
         }
       },
       "heavy_tailed_integer_n": {
@@ -434,11 +437,11 @@
       "loglik_comparison": {
         "sample": "all effects above the cut",
         "N": 13247,
-        "canonical_loglik": 33059.734756073594,
+        "canonical_loglik": 33313.988928552084,
         "heavy_loglik": 36221.13224425922,
-        "continuous_n_canonical_loglik": 33061.84905378457,
+        "continuous_n_canonical_loglik": 33314.029622592556,
         "continuous_n_heavy_loglik": 36221.13225390259,
-        "heavy_minus_canonical": 3161.3974881856266
+        "heavy_minus_canonical": 2907.143315707137
       }
     },
     "limdi_REL606": {
@@ -449,21 +452,22 @@
         "minimum": -0.49474639280656885,
         "maximum": 0.06883040798037338
       },
+      "effect_scale": "log_fitness",
       "canonical_full_mle": {
         "fit": {
-          "n": 2.2995557780658307,
-          "r": 0.37772504423980174,
-          "sigma": 0.17863875674583035,
-          "loglik": 4856.4444974466505,
-          "C_n_sigma2": 0.07338297652297787,
-          "A_r_sigma": 0.06747633229476195
+          "n": 3.13391353863039,
+          "r": 0.3711403828724491,
+          "sigma": 0.14434985262347486,
+          "loglik": 5236.794690922229,
+          "C_n_sigma2": 0.06530098018570178,
+          "A_r_sigma": 0.053574059570258056
         },
         "diagnostics": {
           "converged": false,
           "message": "Desired error not necessarily achieved due to precision loss.",
           "starts": 8,
-          "interior_bounded_candidates": 6,
-          "interior_polished_candidates": 5,
+          "interior_bounded_candidates": 2,
+          "interior_polished_candidates": 2,
           "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
         }
       },
@@ -487,10 +491,10 @@
         }
       },
       "canonical_integer_n": {
-        "continuous_n": 2.2995557780658307,
+        "continuous_n": 3.13391353863039,
         "neighbours_of_continuous_n": [
-          2,
-          3
+          3,
+          4
         ],
         "n_tested": [
           2,
@@ -498,70 +502,70 @@
           4
         ],
         "chosen_n": 3,
-        "beat_continuous_mle": true,
+        "beat_continuous_mle": false,
         "candidates": {
-          "2": {
-            "fit": {
-              "n": 2.0,
-              "r": 0.4931702156654456,
-              "sigma": 0.19155022386175627,
-              "loglik": 4237.594503218435,
-              "C_n_sigma2": 0.07338297652297789,
-              "A_r_sigma": 0.09446686521266673
-            },
-            "diagnostics": {
-              "converged": false,
-              "message": "Desired error not necessarily achieved due to precision loss.",
-              "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
-              "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
-            }
-          },
           "3": {
             "fit": {
               "n": 3.0,
-              "r": 0.37775516296114403,
-              "sigma": 0.1760041392300788,
-              "loglik": 4878.975078311614,
-              "C_n_sigma2": 0.09293237107836289,
-              "A_r_sigma": 0.0664864722966943
+              "r": 0.37112483832343107,
+              "sigma": 0.14522688014725163,
+              "loglik": 5235.724571225213,
+              "C_n_sigma2": 0.06327254015191257,
+              "A_r_sigma": 0.05389730241486506
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 2,
+              "interior_polished_candidates": 2,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           },
           "4": {
             "fit": {
               "n": 4.0,
-              "r": 0.3779238158297571,
-              "sigma": 0.16327461026701703,
-              "loglik": 4772.846969607153,
-              "C_n_sigma2": 0.10663439343138521,
-              "A_r_sigma": 0.06170536374022751
+              "r": 0.3712773728718992,
+              "sigma": 0.13764352692883397,
+              "loglik": 5196.508278059157,
+              "C_n_sigma2": 0.07578296202163456,
+              "A_r_sigma": 0.05110392707095999
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 5,
+              "interior_polished_candidates": 5,
+              "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
+            }
+          },
+          "2": {
+            "fit": {
+              "n": 2.0,
+              "r": 0.4150856692043474,
+              "sigma": 0.18069446613787288,
+              "loglik": 4766.526283182316,
+              "C_n_sigma2": 0.06530098018570178,
+              "A_r_sigma": 0.07500368339836126
+            },
+            "diagnostics": {
+              "converged": false,
+              "message": "Desired error not necessarily achieved due to precision loss.",
+              "starts": 7,
+              "interior_bounded_candidates": 2,
+              "interior_polished_candidates": 2,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           }
         },
         "fit": {
           "n": 3.0,
-          "r": 0.37775516296114403,
-          "sigma": 0.1760041392300788,
-          "loglik": 4878.975078311614,
-          "C_n_sigma2": 0.09293237107836289,
-          "A_r_sigma": 0.0664864722966943
+          "r": 0.37112483832343107,
+          "sigma": 0.14522688014725163,
+          "loglik": 5235.724571225213,
+          "C_n_sigma2": 0.06327254015191257,
+          "A_r_sigma": 0.05389730241486506
         }
       },
       "heavy_tailed_integer_n": {
@@ -649,11 +653,11 @@
       "loglik_comparison": {
         "sample": "all effects above the cut",
         "N": 3488,
-        "canonical_loglik": 4878.975078311614,
+        "canonical_loglik": 5235.724571225213,
         "heavy_loglik": 8326.800267070861,
-        "continuous_n_canonical_loglik": 4856.4444974466505,
+        "continuous_n_canonical_loglik": 5236.794690922229,
         "continuous_n_heavy_loglik": 8327.081193593576,
-        "heavy_minus_canonical": 3447.825188759247
+        "heavy_minus_canonical": 3091.0756958456477
       }
     },
     "couce_2K": {
@@ -664,21 +668,22 @@
         "minimum": -0.196950905875442,
         "maximum": 0.0494322802569294
       },
+      "effect_scale": "log_fitness",
       "canonical_full_mle": {
         "fit": {
-          "n": 4.897456344373819,
-          "r": 0.31869118534085544,
-          "sigma": 0.056453245640318374,
-          "loglik": 35278.707775705145,
-          "C_n_sigma2": 0.015608041270814861,
-          "A_r_sigma": 0.01799115176945154
+          "n": 5.053629728077323,
+          "r": 0.314754797488386,
+          "sigma": 0.05316914043736751,
+          "loglik": 35468.558007908505,
+          "C_n_sigma2": 0.014286396435977419,
+          "A_r_sigma": 0.016735242030995162
         },
         "diagnostics": {
           "converged": false,
           "message": "Desired error not necessarily achieved due to precision loss.",
           "starts": 8,
-          "interior_bounded_candidates": 6,
-          "interior_polished_candidates": 6,
+          "interior_bounded_candidates": 8,
+          "interior_polished_candidates": 7,
           "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
         }
       },
@@ -702,10 +707,10 @@
         }
       },
       "canonical_integer_n": {
-        "continuous_n": 4.897456344373819,
+        "continuous_n": 5.053629728077323,
         "neighbours_of_continuous_n": [
-          4,
-          5
+          5,
+          6
         ],
         "n_tested": [
           4,
@@ -715,68 +720,68 @@
         "chosen_n": 5,
         "beat_continuous_mle": false,
         "candidates": {
-          "4": {
-            "fit": {
-              "n": 4.0,
-              "r": 0.31856416162054835,
-              "sigma": 0.05738921980447156,
-              "loglik": 35241.189583831896,
-              "C_n_sigma2": 0.013174090199063801,
-              "A_r_sigma": 0.01828214869306885
-            },
-            "diagnostics": {
-              "converged": false,
-              "message": "Desired error not necessarily achieved due to precision loss.",
-              "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
-              "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
-            }
-          },
           "5": {
             "fit": {
               "n": 5.0,
-              "r": 0.3187132613661325,
-              "sigma": 0.05633199979617529,
-              "loglik": 35278.237893436475,
-              "C_n_sigma2": 0.015866471005181466,
-              "A_r_sigma": 0.017953755374315337
+              "r": 0.31474114827627836,
+              "sigma": 0.05322586457248978,
+              "loglik": 35468.44072184921,
+              "C_n_sigma2": 0.014164963297445113,
+              "A_r_sigma": 0.016752369733543118
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 2,
+              "interior_polished_candidates": 2,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           },
           "6": {
             "fit": {
               "n": 6.0,
-              "r": 0.31919909227188864,
-              "sigma": 0.055024001276008185,
-              "loglik": 35226.92339838379,
-              "C_n_sigma2": 0.0181658442985329,
-              "A_r_sigma": 0.017563611260469056
+              "r": 0.31528312879240106,
+              "sigma": 0.05205896443455399,
+              "loglik": 35433.75929499937,
+              "C_n_sigma2": 0.01626081466798894,
+              "A_r_sigma": 0.016413313188618512
+            },
+            "diagnostics": {
+              "converged": true,
+              "message": "Optimization terminated successfully.",
+              "starts": 7,
+              "interior_bounded_candidates": 5,
+              "interior_polished_candidates": 5,
+              "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
+            }
+          },
+          "4": {
+            "fit": {
+              "n": 4.0,
+              "r": 0.31458077574612564,
+              "sigma": 0.05414973173997723,
+              "loglik": 35421.453137850505,
+              "C_n_sigma2": 0.01172877379004599,
+              "A_r_sigma": 0.01703446461720664
             },
             "diagnostics": {
               "converged": false,
               "message": "Desired error not necessarily achieved due to precision loss.",
               "starts": 7,
-              "interior_bounded_candidates": 7,
-              "interior_polished_candidates": 7,
+              "interior_bounded_candidates": 2,
+              "interior_polished_candidates": 2,
               "selection_rule": "highest interior local maximum from multistart; final polish has no parameter bounds"
             }
           }
         },
         "fit": {
           "n": 5.0,
-          "r": 0.3187132613661325,
-          "sigma": 0.05633199979617529,
-          "loglik": 35278.237893436475,
-          "C_n_sigma2": 0.015866471005181466,
-          "A_r_sigma": 0.017953755374315337
+          "r": 0.31474114827627836,
+          "sigma": 0.05322586457248978,
+          "loglik": 35468.44072184921,
+          "C_n_sigma2": 0.014164963297445113,
+          "A_r_sigma": 0.016752369733543118
         }
       },
       "heavy_tailed_integer_n": {
@@ -864,13 +869,13 @@
       "loglik_comparison": {
         "sample": "all effects above the cut",
         "N": 13352,
-        "canonical_loglik": 35278.237893436475,
+        "canonical_loglik": 35468.44072184921,
         "heavy_loglik": 37657.68720341924,
-        "continuous_n_canonical_loglik": 35278.707775705145,
+        "continuous_n_canonical_loglik": 35468.558007908505,
         "continuous_n_heavy_loglik": 37657.69140512791,
-        "heavy_minus_canonical": 2379.449309982767
+        "heavy_minus_canonical": 2189.2464815700296
       }
     }
   },
-  "elapsed_seconds": 272.08505554200383
+  "elapsed_seconds": 44.499301833013305
 }

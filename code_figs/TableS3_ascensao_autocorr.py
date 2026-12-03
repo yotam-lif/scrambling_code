@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Table S2: DFE autocorrelation across the Ascensao monoculture panel.
+r"""Table S3: DFE autocorrelation across the Ascensao monoculture panel.
 
 The Ascensao analog of TableS1.  For every transition ``early -> late`` we ask how well a gene
 knockout's fitness effect measured in the EARLIER background predicts its effect in the LATER one,
@@ -51,7 +51,7 @@ E_U, 3.3219 = log2 10 for E_MNO, measured and strain-specific for E_GHI and E_PQ
 The genotypes are the LTEE Ara-2 ancestor REL606 and the two ecotypes S and L that diversified
 from it, so ``R -> S`` and ``R -> L`` are the ancestor-to-evolved transitions, eight in all.  The
 ``comparison`` column writes the ancestor as ``R``, not REL606: it sits beside S and L in every
-row label and in the figS4 panel titles, and the release's own spelling is kept in
+row label and in the figS11 panel titles, and the release's own spelling is kept in
 ``cmn_exper.ASENCAO_MONO``.  The CO-CULTURE experiments (C, D, F, V, W, X, Y -- one library against a wild-type majority,
 or at ecological equilibrium) are deliberately excluded: there the selection coefficients are
 measured against a different and changing background, so they are not the same observable.
@@ -119,7 +119,7 @@ throwing away the largest-magnitude genes as measured in the EARLY background on
     deleterious fraction, which kept the entire beneficial tail while trimming only the
     deleterious one -- a one-sided subset.  Ranking on |s| drops the largest effects of either
     sign, leaving a set symmetric about zero, and matches what ``cmn/cmn_scatter.py`` does in
-    fig1 and figs S1-S4 and what TableS1 and TableS2 now do.  Changing one and not the others
+    fig1 and figs S8-S11 and what TableS1 and TableS2 now do.  Changing one and not the others
     would have left three tables silently disagreeing about what "r_90" names.  The 2% rung
     is extra here and has no counterpart in TableS1: it refines the top of the same ladder
     rather than redefining it, so the shared rungs still mean exactly the same thing.
@@ -233,11 +233,11 @@ COLUMNS = ["experiment", "media", "description", "comparison",
 # (shared loaders live in cmn/).
 TAIL_EXCLUSIONS = (0.00, 0.02, 0.05, 0.10)
 # Genotype name as it appears in the ``comparison`` column.  The release spells the Ara-2 ancestor
-# REL606; "R" is what fits beside S and L in a row label and in the figS4 panel titles.  This is a
+# REL606; "R" is what fits beside S and L in a row label and in the figS11 panel titles.  This is a
 # display name only -- cmn_exper.ASENCAO_MONO keeps the release's own spelling.
 ECOTYPE_LABEL = {"REL606": "R"}
 # Rank on |s| and drop the largest, not on s dropping the most deleterious.  Changed together
-# with TableS1 and TableS2 so all three ladders, and the fig1/figs S1-S4 scatter panels they
+# with TableS1 and TableS2 so all three ladders, and the fig1/figs S8-S11 scatter panels they
 # annotate, partition identically; see RANKED ON |s| in TableS1_limdi_autocorr.py.
 EXCLUSION_MODE = "magnitude"
 

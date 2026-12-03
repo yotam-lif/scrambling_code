@@ -1,4 +1,4 @@
-r"""Figure S1: ancestor-to-evolved Limdi scatters -- four replicates of fig2 E.
+r"""Figure S8: ancestor-to-evolved Limdi scatters -- four replicates of fig2 E.
 
 Fig2 E pairs each knockout's effect in the REL607 ancestor against its effect in the 50K
 ARA+2 clone.  This figure repeats that comparison for four further LTEE populations, two from
@@ -31,8 +31,8 @@ diagonal.  The four therefore differ slightly at the top -- ARA+6 alone carries 
 s = +0.125.  Points below the floor are hidden only; they still count toward the densities and
 the Pearson r.
 
-Run from anywhere:  python code_figs/figS1_limdi_evolved.py
-Output:             figs_paper/figS1_limdi_evolved.pdf
+Run from anywhere:  python code_figs/figS8_limdi_evolved.py
+Output:             figs_paper/figS8_limdi_evolved.pdf
 """
 
 import os
@@ -99,7 +99,7 @@ def main():
                                           exclusions=(0.0, limdi_half_max_cut()))
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    out_path = os.path.join(OUT_DIR, "figS1_limdi_evolved.pdf")
+    out_path = os.path.join(OUT_DIR, "figS8_limdi_evolved.pdf")
     fig.savefig(out_path, format="pdf", bbox_inches="tight")
     plt.close(fig)
 

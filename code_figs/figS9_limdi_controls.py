@@ -1,10 +1,10 @@
-r"""Figure S2: isogenic Limdi controls -- four replicates of fig2 D.
+r"""Figure S9: isogenic Limdi controls -- four replicates of fig2 D.
 
 Fig2 D shows one paired-effect scatter of a Limdi library measured twice, green- against
 red-reference, in a single background with zero evolution between the two numbers.  Whatever
 decorrelation it shows is therefore assay noise, not epistasis, and it is what calibrates the
 evolved panels beside it.  This figure repeats that control in four independent backgrounds --
-the REL606 ancestor and three 50K LTEE clones -- so the noise floor behind fig S1 is not read
+the REL606 ancestor and three 50K LTEE clones -- so the noise floor behind fig S8 is not read
 off a single library.
 
     A  REL606      B  ARA+2      C  ARA-3      D  ARA-6
@@ -27,8 +27,8 @@ own data envelope, with x and y sharing those limits so the identity line is the
 diagonal.  Points below the floor are hidden only; they still count toward the densities and
 the Pearson r.
 
-Run from anywhere:  python code_figs/figS2_limdi_controls.py
-Output:             figs_paper/figS2_limdi_controls.pdf
+Run from anywhere:  python code_figs/figS9_limdi_controls.py
+Output:             figs_paper/figS9_limdi_controls.pdf
 """
 
 import os
@@ -86,7 +86,7 @@ def main():
                                           exclusions=(0.0, limdi_half_max_cut()))
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    out_path = os.path.join(OUT_DIR, "figS2_limdi_controls.pdf")
+    out_path = os.path.join(OUT_DIR, "figS9_limdi_controls.pdf")
     fig.savefig(out_path, format="pdf", bbox_inches="tight")
     plt.close(fig)
 

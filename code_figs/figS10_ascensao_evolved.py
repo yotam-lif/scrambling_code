@@ -1,4 +1,4 @@
-r"""Figure S3: ancestor-to-evolved Ascensao scatters -- fig2 E in a second dataset.
+r"""Figure S10: ancestor-to-evolved Ascensao scatters -- fig2 E in a second dataset.
 
 Each panel pairs a knockout's effect in the REL606 ancestor against its effect in one of the
 two diversified Ara-2 ecotypes, both measured in the same condition, so the only difference
@@ -9,14 +9,14 @@ between the two axes is 6.5K generations of evolution:
 
 ``S`` and ``L`` are the two ecotypes that diversified from the Ara-2 ancestor REL606 (``R``).
 Titles read ``ARA-2 (<experiment>), R -> <ecotype>``, in fig2's ``<population> (<condition>),
-<from> -> <to>`` format; fig S4 titles its controls like fig2 D, ``Isogenic control (<genotype>,
+<from> -> <to>`` format; fig S11 titles its controls like fig2 D, ``Isogenic control (<genotype>,
 <experiment>)``.  Each ecotype appears twice, so the loss of
 correlation is not a property of one lineage or one medium.  A and B are the two of them in the
 SAME experiment, off the same ancestor measurement, which is why they lead and why they come out
 on identical limits: everything separating those two panels is which ecotype the genes were
-re-measured in.  Two of the four have their own control drawn in fig S4 -- S in MNO and L in GHI
+re-measured in.  Two of the four have their own control drawn in fig S11 -- S in MNO and L in GHI
 -- so for those the comparison against zero evolution is panel-for-panel rather than by analogy.
-Read against fig S4, whose panels are single strains fit twice in the same experiment with no
+Read against fig S11, whose panels are single strains fit twice in the same experiment with no
 evolution in between, the drop from r ~ 0.90-0.95 there to what these panels show is epistasis rather than
 assay noise.  The experiment code in each title is the whole condition label -- the five
 monoculture regimes, GHI on acetate and MNO on DM27.8 at 1:10 among them, are documented in
@@ -37,8 +37,8 @@ D is the widest, set by the GHI ancestor's most deleterious knockout (ECB_01353,
 reading -0.064 in L), and C is the narrowest in x and the deepest in y -- the 1:10 regime
 compresses the ancestral effects while S still reaches -0.283.
 
-Run from anywhere:  python code_figs/figS3_ascensao_evolved.py
-Output:             figs_paper/figS3_ascensao_evolved.pdf
+Run from anywhere:  python code_figs/figS10_ascensao_evolved.py
+Output:             figs_paper/figS10_ascensao_evolved.pdf
 """
 
 import os
@@ -58,7 +58,7 @@ cmn_pdf.inline_pdf_colors()   # markers print in colour from Windows
 
 OUT_DIR = os.path.join(_REPO_ROOT, "figs_paper")
 
-# Genotype label used in the panel titles, matching figS4 and the TableS3 ``comparison`` column.
+# Genotype label used in the panel titles, matching figS11 and the TableS3 ``comparison`` column.
 # The release calls the ancestor REL606; "R" is what fits a title beside S and L.
 ECOTYPE_LABEL = {"REL606": "R"}
 
@@ -110,7 +110,7 @@ def main():
         axes, panels, exclusions=SHALLOW_MAGNITUDE_EXCLUSIONS)
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    out_path = os.path.join(OUT_DIR, "figS3_ascensao_evolved.pdf")
+    out_path = os.path.join(OUT_DIR, "figS10_ascensao_evolved.pdf")
     fig.savefig(out_path, format="pdf", bbox_inches="tight")
     plt.close(fig)
 

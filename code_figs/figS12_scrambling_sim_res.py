@@ -1,4 +1,4 @@
-r"""Figure S5: simulated scrambling -- fig2 row 1 for the SK, NK and Fisher landscapes.
+r"""Figure S12: simulated scrambling -- fig2 row 1 for the SK, NK and Fisher landscapes.
 
 One row per model -- SK (A-C), NK (D-F), FGM (G-I) -- each drawn by the same code as fig2 row 1
 (``cmn/cmn_plots.py``).  There are no panel titles; the caption names the rows.
@@ -17,8 +17,8 @@ has no analogue here, and any band would be a free choice.  The bars therefore s
 beneficial above it, deleterious below, and the legend names only those two classes.  No
 simulated effect is exactly zero.
 
-Run from anywhere:  python code_figs/figS5_scrambling_sim_res.py
-Output:             figs_paper/figS5_scrambling_sim_res.pdf
+Run from anywhere:  python code_figs/figS12_scrambling_sim_res.py
+Output:             figs_paper/figS12_scrambling_sim_res.pdf
 """
 
 import os
@@ -96,7 +96,7 @@ NK_AXIS_ORDER = 0
 
 # Output parameters
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "figs_paper")
-OUTPUT_FILE = "figS5_scrambling_sim_res.pdf"
+OUTPUT_FILE = "figS12_scrambling_sim_res.pdf"
 
 
 # Histogram bins per curve: the simulated DFEs hold ~2000 effects and their beneficial

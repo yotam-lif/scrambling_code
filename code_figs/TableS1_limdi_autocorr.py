@@ -195,7 +195,7 @@ number those panels' stars and curves show.
     in what kind of mutation they contained as well as in how many.  Ranking on |s| removes the
     largest effects of EITHER sign, which leaves a subset symmetric about zero and makes "r_90" a
     statement about the near-neutral bulk rather than about the beneficial tail plus most of the
-    bulk.  It is also the rule ``cmn/cmn_scatter.py`` applies in fig1 and figs S1-S4 and the rule
+    bulk.  It is also the rule ``cmn/cmn_scatter.py`` applies in fig1 and figs S8-S11 and the rule
     the walk caches behind the simulated columns are generated under, so a measured number, its
     scatter panel and its simulated counterpart now all mean the same thing.  Both effects are
     large in this panel: the ten retained evolved rows move by roughly -0.03 to -0.08 at r_90.
