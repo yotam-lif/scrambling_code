@@ -29,6 +29,8 @@ strains -- so the two indices are intersected per panel.  Nothing is clipped: ea
 limits are the envelope of its own data, which is why the four differ.
 
 Run from anywhere:  python code_figs/figS11_ascensao_controls.py
+Inputs:             data/data_ascensao/{I,O,H,M}{1,2}.csv, the per-replicate monoculture
+                    tables read by ``cmn_exper.asencao_mono_series``
 Output:             figs_paper/figS11_ascensao_controls.pdf
 """
 

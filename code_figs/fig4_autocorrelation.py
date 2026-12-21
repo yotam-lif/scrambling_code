@@ -4,7 +4,9 @@ Five panels on a 2 x 3 grid.  The prediction-pipeline schematic spans the first 
 Each remaining column pairs an ancestral DFE with the autocorrelation of walks started
 from that ancestor.
 
-    A  Prediction pipeline -- code_figs/fig4_prediction_pipeline_schematic.svg.
+    A  Prediction pipeline -- code_figs/ext_svg/fig4_prediction_pipeline_schematic.svg, exported
+       by Inkscape to figs_paper/fig4_schematic.pdf (only when that PDF is missing or older than
+       the SVG) and placed into the page with PyMuPDF.
     B  REL606 (LB)   -- Limdi ancestor, 3488 genes above the cut.
     C  REL607 (DM25) -- Couce 0K ancestor, 13258 segments above the cut.
 
@@ -16,7 +18,7 @@ heavy-tailed FGM whose parameters were fitted to the DFE drawn directly above it
 column reads as one claim: this is the landscape the fit sees, and this is what a walk on
 that landscape does to the correlation between an early and a late measurement of the same
 mutation.  The walk below and the curve above it are the SAME fit: both read
-data/fig3_fgm_fits.json, and each cache records the parameters it used in its own metadata
+cache/shared/fgm_fits.json, and each cache records the parameters it used in its own metadata
 block, so the two rows of a column cannot come to describe different landscapes.
 
 
@@ -51,8 +53,9 @@ so conditioning them on -0.5 would tell the model that nothing lies in between.
 Both fits use every retained effect -- no tail trimming -- so the two logliks are
 maximised on the same sample and are directly comparable.
 
-Fits are cached in data/fig3_fgm_fits.json; pass --refit to recompute them.  The file keeps
-its name because TableS4_fgm_params.py and cmn/cmn_walksim.py both read it by that path.  It still holds the unplotted REL607 (LB) and couce_2K fits;
+Fits are cached in cache/shared/fgm_fits.json (``cmn_walksim.FIT_JSON``, also read by
+TableS4_fgm_params.py and the walk caches); pass --refit to recompute them, and a missing file
+is fitted on the next run.  It also holds the unplotted REL607 (LB) and couce_2K fits;
 the six REL607 lineages' walks start from the former and the 2K -> 15K walk from the latter.
 
 
@@ -127,10 +130,13 @@ library is anchored by its most extreme |s| probes, so admitting simulated mutat
 could never have reported moves r100 hard and the cut subsets barely at all (0.117 on Couce
 r100 against 0.0002 on r90).  See ``cmn/cmn_walksim.py``.
 
-Reads cached walks from data/sim/FGM_HT; it does not re-run them.  Regenerate with
-``python data/sim/gen_data/sim_walk_caches.py``.
+Reads the walk caches in cache/shared/fgm_ht (``cmn_walksim``); a missing one is simulated on
+first use.
 
-Run from anywhere:  python code_figs/fig4_autocorrelation.py
+Panel D's cut p* is read from data/TableS5_limdi_half_max.csv, which is read as committed:
+the script that produced it is not in this repo.
+
+Run from anywhere:  python code_figs/fig4_autocorrelation.py [--refit]
 Output:             figs_paper/fig4_autocorrelation.pdf
 """
 
@@ -163,7 +169,7 @@ from cmn.cmn_cauchy_fgm import (  # noqa: E402
 
 # ───────────────────────────────────── Style ─────────────────────────────────────
 cmn_pdf.inline_pdf_colors()   # markers print in colour from Windows
-# Typography, spine weight and tick geometry are all kept identical to fig1 so the
+# Typography, spine weight and tick geometry are all kept identical to fig2 so the
 # figures read as one set.
 plt.rcParams['font.family'] = 'sans-serif'
 plt.rcParams['font.size'] = 16
@@ -212,14 +218,15 @@ MAX_INTEGER_EVALUATIONS = 10  # ceiling on the integer-n profile search
 # half, which the walk caches are built from, exactly as stored.
 EFFECT_SCALE = "log_fitness"
 
-# The fit cache keeps its old name: TableS4_fgm_params.py and cmn/cmn_walksim.py both read it
-# by this path, and renaming it would silently strand them on a stale copy.
-FIT_JSON = os.path.join(_REPO_ROOT, "data", "fig3_fgm_fits.json")
+# The fit cache is defined once, in cmn_walksim, which TableS4_fgm_params.py and the walk
+# caches read it through: cache/shared/fgm_fits.json.
+FIT_JSON = cmn_walksim.FIT_JSON
 # Caches are located through the registry rather than by filename: the stems carry the
 # matched-gene and replicate counts, and no figure should have to track either.
 WALK_DIR = cmn_walksim.WALK_DIR
-# Panel D's cut, the pooled Limdi half-max edge p*; run code_figs/TableS5_limdi_half_max.py first.
-HALF_MAX_TABLE = os.path.join(_REPO_ROOT, "data", "exper", "TableS5_limdi_half_max.csv")
+# Panel D's cut, the pooled Limdi half-max edge p*.  Read as committed: the script that
+# produced this CSV (TableS5_limdi_half_max.py) is not in this repo.
+HALF_MAX_TABLE = os.path.join(_REPO_ROOT, "data", "TableS5_limdi_half_max.csv")
 R_LABELS = ("All", "Bulk")
 OUT_DIR = os.path.join(_REPO_ROOT, "figs_paper")
 SCHEMATIC_SVG = os.path.join(_REPO_ROOT, "code_figs", "ext_svg/fig4_prediction_pipeline_schematic.svg")
@@ -701,7 +708,9 @@ PANELS = (
     {
         "transition": "couce_0K_15K",
         "title": "ARA+2 (DM25)",
-        # Couce effects are compact, so cmn_scatter drops 2% -- see SHALLOW_MAGNITUDE_EXCLUSIONS.
+        # Couce effects are compact, so this panel drops 2% -- TableS2's r_98 rung.  (fig2 F cuts
+        # its 0K -> 2K scatter at 3%; cmn_scatter's 2% SHALLOW_MAGNITUDE_EXCLUSIONS is the
+        # Ascensao figs S10-S11 cut.)
         "fractions": (0.00, 0.02),
         # Terminated walks are held at their peak, so all 500 contribute throughout.
         "display_steps": 35,
@@ -759,7 +768,7 @@ def measured_pair(spec):
 
 
 def empirical_ladder(spec, exclusions):
-    """Measured r for each retained fraction, ranked on |ancestral effect| as in fig1.
+    """Measured r for each retained fraction, ranked on |ancestral effect| as in fig2 row 2.
 
     The largest-|s| ``exclusions`` fraction is dropped, defined from the ancestor side only so
     the retained subset is not conditioned on the outcome whose correlation is reported.  This
@@ -791,8 +800,8 @@ def control_ladder(pop, exclusions):
     only thing separating the two assays is measurement noise and no background mutation
     has fixed between them.  They are the ceiling every curve in the panel starts from --
     r = 1 is what the simulation asserts at t = 0, and these say what the assay itself can
-    actually deliver there.  Same pairing and ranked-|s| rule as TableS1, which does not carry
-    the p* cut; at its own 0/5/10% cuts this reproduces the table exactly.
+    actually deliver there.  Same pairing and ranked-|s| rule as TableS1, whose 0/5/10% and
+    p* (``r_89``) columns this reproduces exactly.
     """
     return empirical_ladder(("limdi_control", pop, None), exclusions)
 

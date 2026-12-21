@@ -1,4 +1,7 @@
-"""Export the editable Inkscape schematic for supplementary Figure S1.
+"""Export the editable Inkscape schematic for supplementary Figure S1 (NK interaction blocks).
+
+The schematic shows (A) N loci on a ring and the block B_a = {a, ..., a+K} for K = 4, and
+(B) the number of blocks m_ij two loci share: 1 at |j - i| = K, K at |j - i| = 1.
 
 Edit ext_svg/figS1_nk_blocks.svg in Inkscape, then run this script to
 refresh the vector PDF in figs_paper. Use --png for a preview alongside it.

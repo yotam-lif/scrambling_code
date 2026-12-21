@@ -10,7 +10,7 @@ each ancestor, so the collapse of the correlation is not read off a single linea
 Titles read ``<population> (LB), 0K -> 50K``, matching fig2 E.  The 0K ancestor on the x axis
 is NOT the same in both rows -- REL607 founds the Ara+ populations and REL606 the Ara- -- so the
 panel key above is the record of which, and the caption should say so.  Read against fig
-S2, whose panels are the same libraries measured twice with no evolution in between, the drop
+S9, whose panels are the same libraries measured twice with no evolution in between, the drop
 from r ~ 0.95-0.98 there to what these panels show is epistasis rather than assay noise.
 
 Panels are drawn by the same code as fig2 row 2 (``cmn/cmn_scatter.py``): a hexagonal map of
@@ -32,6 +32,7 @@ s = +0.125.  Points below the floor are hidden only; they still count toward the
 the Pearson r.
 
 Run from anywhere:  python code_figs/figS8_limdi_evolved.py
+Inputs:             data/data_limdi/, data/TableS5_limdi_half_max.csv
 Output:             figs_paper/figS8_limdi_evolved.pdf
 """
 

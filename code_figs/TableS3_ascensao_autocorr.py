@@ -64,9 +64,9 @@ measured against a different and changing background, so they are not the same o
     cross-environment comparisons are printed at the end as a reference scale; they are NOT
     controls and are not rows of the table.
 
-A PER-EXPERIMENT CONTROL (this is what TableS1 could not do).  TableS1 has ONE shared control for
-the whole Limdi panel, because there is only one isogenic ancestor pair.  Here every experiment
-carries its own.  The release fits each biological replicate separately (``s_inference.py``) and
+A PER-EXPERIMENT CONTROL (this is what TableS1 cannot do).  TableS1's controls are the green/red
+barcode channels of each Limdi library, one per library but all in the one LB assay.  Here every
+experiment -- every environment -- carries its own.  The release fits each biological replicate separately (``s_inference.py``) and
 then re-fits jointly over both replicates' barcode counts to produce the combined value
 (``s_inference_combo.py``, which is what our .npy arrays hold).  So for every strain in every
 experiment, replicate 1 against replicate 2 is a zero-evolution control measured in exactly the
@@ -107,7 +107,7 @@ gene_ID is unique and non-null in all 41 tables and that the gene_ID -> gene_sym
 conflicts across them, and value-checks every combined table against the existing .npy arrays
 (all match to max|diff| = 0).  Every row here prints the pair count it actually used.
 
-THE LADDER, AND WHAT ``cut`` MEANS.  Each row reports r three times, on nested subsets built by
+THE LADDER, AND WHAT ``cut`` MEANS.  Each row reports r four times, on nested subsets built by
 throwing away the largest-magnitude genes as measured in the EARLY background only:
 
   r_100   every matched gene, nothing removed
@@ -119,7 +119,7 @@ throwing away the largest-magnitude genes as measured in the EARLY background on
     deleterious fraction, which kept the entire beneficial tail while trimming only the
     deleterious one -- a one-sided subset.  Ranking on |s| drops the largest effects of either
     sign, leaving a set symmetric about zero, and matches what ``cmn/cmn_scatter.py`` does in
-    fig1 and figs S8-S11 and what TableS1 and TableS2 now do.  Changing one and not the others
+    fig2 row 2 and figs S8-S11 and what TableS1 and TableS2 now do.  Changing one and not the others
     would have left three tables silently disagreeing about what "r_90" names.  The 2% rung
     is extra here and has no counterpart in TableS1: it refines the top of the same ladder
     rather than redefining it, so the shared rungs still mean exactly the same thing.
@@ -184,7 +184,7 @@ errors to BOTH endpoints and then rebuild the ancestor-ranked 100/98/95/90 subse
 simulation.  This is a forward expectation under no scrambling, not a disattenuated version of
 the experimental correlation.
 
-    data/exper/TableS3_ascensao_autocorr.csv
+    data/TableS3_ascensao_autocorr.csv
     columns: experiment, media, description, comparison, n_100, r_100, r_100_null, r_100_w,
              n_98, cut_98, r_98, r_98_null, n_95, cut_95, r_95, r_95_null,
              n_90, cut_90, r_90, r_90_null, f98, f95, f90
@@ -194,7 +194,12 @@ medium of THREE different experiments here -- E_SLR's 24 h cycle, E_PQT's 5-8 h 
 8-day repeat -- so the medium alone would collapse three regimes into one label, and the regime
 alone would not say that E_GHI's carbon source is different.
 
-Requires the cache built by ``data/exper/data_ascensao_2/build_monoculture_from_repo.py``.
+Requires the per-strain monoculture CSVs ``data/data_ascensao/<letter>.csv`` (combined fit)
+and ``<letter><rep>.csv`` (single replicates), read through ``cmn_exper.asencao_mono_series``.
+Neither that directory nor the script that built it (``build_monoculture_from_repo.py``, which
+also ran the gene_ID checks described under GENE MATCHING) is in this repo -- only
+``data/data_ascensao_2/`` is -- so the table cannot currently be regenerated and
+``data/TableS3_ascensao_autocorr.csv`` is the committed output.
 
 Run:
     python code_figs/TableS3_ascensao_autocorr.py
@@ -237,7 +242,7 @@ TAIL_EXCLUSIONS = (0.00, 0.02, 0.05, 0.10)
 # display name only -- cmn_exper.ASENCAO_MONO keeps the release's own spelling.
 ECOTYPE_LABEL = {"REL606": "R"}
 # Rank on |s| and drop the largest, not on s dropping the most deleterious.  Changed together
-# with TableS1 and TableS2 so all three ladders, and the fig1/figs S8-S11 scatter panels they
+# with TableS1 and TableS2 so all three ladders, and the fig2/figs S8-S11 scatter panels they
 # annotate, partition identically; see RANKED ON |s| in TableS1_limdi_autocorr.py.
 EXCLUSION_MODE = "magnitude"
 

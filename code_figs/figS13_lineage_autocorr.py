@@ -1,33 +1,34 @@
 #!/usr/bin/env python3
 r"""Figure S13: the autocorrelation panel of Figure 4, for every lineage it does not draw.
 
-Figure 4 shows three columns, chosen because each has a fitted ancestral DFE drawn above it:
-REL606 -> Ara-1, REL607 -> Ara+2, and the Couce 0K -> 15K span.  This sheet is the same panel
-for the REST of the walk registry, which is what says whether those three were representative
-or lucky.  Nothing is drawn twice: the three Figure 4 transitions are left out here, as are
+Figure 4 shows two autocorrelation panels, chosen because each has a fitted ancestral DFE drawn
+above it: REL606 -> Ara-1 and the Couce 0K -> 15K span.  This sheet is the same panel for the
+REST of the walk registry, which is what says whether those two were representative or lucky.
+Nothing is drawn twice: the two Figure 4 transitions are left out here.  Also left out are
 
   * Ara-2 and Ara+4 -- the two populations Limdi et al. themselves drop, on measurement-quality
     grounds they state before any cross-background comparison (a few insertions swept and
     biased the Ara-2 assay; Ara+4's technical replicates are poor).  TableS1 carries the
-    verification, and TableS1/TableS2 still report them.
+    verification, and still reports them.
   * DM25 0K -> 2K and 0K -> 15K -- both start from the 0K landscape Figure 4 already shows.
     2K -> 15K is the one DM25 interval on a landscape no other panel draws, since a walk out
     of 2K starts where the population actually was at 2K and so carries its own fit.
 
     Row 1  REL606 -> Ara-3, Ara-4, Ara-5, Ara-6   (LB, Limdi)
-    Row 2  REL607 -> Ara+1, Ara+3, Ara+5, Ara+6   (LB, Limdi)
-    Row 3  ARA+2 2K -> 15K                        (DM25, Couce)
+    Row 2  REL607 -> Ara+1, Ara+2, Ara+3, Ara+5   (LB, Limdi)
+    Row 3  REL607 -> Ara+6 (LB, Limdi), then Ara+2 2K -> 15K (DM25, Couce), then the key
 
-Every ROW is one FGM fit, which is why the DM25 interval gets a row to itself rather than a
-fifth cell in an LB row.  All four clones in an LB row descend from the same ancestor, so they
-are simulated on the same landscape and differ only in their observation layer -- the matched
-gene set and the published per-gene errors of that particular clone, so the spread between
-the four curves in a row is measurement noise and nothing else.
+The panels run in reading order: REL606's four clones, REL607's five (so its last, Ara+6,
+opens the last row), then the DM25 interval.  The clones of an ancestor descend from it, so
+they are simulated on the same landscape (one FGM fit) and differ only in their observation
+layer -- the matched gene set and the published per-gene errors of that particular clone, so
+the spread between their curves is measurement noise and nothing else.
 
-TITLES.  Figure 4's: the registry label, ``ARA-3``, ``ARA+2 2K->15K``, minus the medium tag the
-block header already carries.
+TITLES.  The registry label: the population and the medium, ``ARA-3 (LB)``, and for the DM25
+panel its interval too, ``ARA+2 2K→15K (DM25)``.  The ancestor is not named on the sheet (the
+caption gives it).
 
-LEGEND.  One boxed key for the whole sheet, in the empty cells of the DM25 row: simulations /
+LEGEND.  One boxed key for the whole sheet, in the two empty cells of the last row: simulations /
 measured, then r_All / r_Bulk as fig2 and Figure 4 name the subsets.  Figure 4 keeps its keys
 inside a panel, but at four panels to a row there is no corner of a panel the curves leave
 free.  One key serves every row because the subsets are named, not
@@ -59,7 +60,8 @@ largest-|s| ancestral fraction (r_Bulk) -- in LB the pooled Limdi half-max edge 
 (also fig2 D-E and figs S8-S9); in DM25 2%, since the Couce effects are compact enough that a
 10% cut would reach inside the bulk.
 
-Reads the caches written by ``code_figs/sim_walk_caches.py``; it does not re-run them.
+Reads the walk caches in cache/shared/fgm_ht (``cmn_walksim``); a missing one is simulated on
+first use.
 
 Run from anywhere:  python code_figs/figS13_lineage_autocorr.py
 Output:             figs_paper/figS13_lineage_autocorr.pdf
@@ -97,7 +99,7 @@ OUT_DIR = os.path.join(_REPO_ROOT, "figs_paper")
 # reports -- while the DM25 walks are held at their peak and all contribute.
 DISPLAY = {
     "LB":   {"fractions": (0.00, limdi_half_max_cut()), "steps": 20},
-    # 25 rather than Figure 4's 30: the only DM25 interval left here is 2K -> 15K, whose
+    # 25 rather than Figure 4's 35: the only DM25 interval left here is 2K -> 15K, whose
     # substitution count is 22, and a frame wider than the marker it carries is empty space.
     "DM25": {"fractions": (0.00, 0.02), "steps": 25},
 }
@@ -111,26 +113,17 @@ Y_LIMITS = (-0.1, 1.0)
 # scripts in this repo do not import one another; the module docstring argues each entry.
 LIMDI_OMITTED = {"Ara-1": "drawn in Figure 4",
                  "Ara-2": "biased by sweeping insertions",
-                 "Ara+2": "drawn in Figure 4",
                  "Ara+4": "poor technical replicates"}
 COUCE_OMITTED = {("0K", "2K"): "starts from the 0K landscape Figure 4 draws",
                  ("0K", "15K"): "drawn in Figure 4"}
 
-# Four LB clones per row, and the single DM25 interval alone on the row below them.  The three
-# unused cells of that row are simply not created.
+# Four panels per row, in reading order; the key takes the cells left over in the last row.
 COLUMNS = 4
 ROWS = 3
-DM25_ROW = 2
-# The two LB rows and the DM25 row are laid out as two nested grids rather than three rows of
-# one, because a single uniform hspace does not put the same amount of clear space above each
-# block header: only the lower LB row carries an x-axis name, and that name eats into the gap
-# the DM25 header then has to sit in.  ROW_GAP is the inner (LB) gap; OUTER_GAP is set so the
-# gap below the LB block comes out a little wider, by exactly what that x label takes.
-ROW_GAP = 0.62
-OUTER_GAP = 0.44
-# The sheet's one key has a row's worth of empty cells to itself, so it is set larger than the
-# panel text.
-KEY_FONTSIZE = 22
+LAST_ROW = 2
+ROW_GAP = 0.42
+# Two cells of room for the key, so smaller than the panel text.
+KEY_FONTSIZE = 15
 
 
 def control_ladder(transition, fractions):
@@ -169,16 +162,8 @@ def markers_for(transition, profile, fractions, last_time):
 
 
 def panel_title(transition):
-    """The registry label without its medium tag, which the block header already carries.
-
-    Stripped here rather than in the registry: the tag is right for a table row or a one-panel
-    figure, and is only redundant because this sheet groups its panels by medium.
-    """
-    suffix = f" ({transition.medium})"
-    if not transition.label.endswith(suffix):
-        raise SystemExit(f"{transition.key}: label {transition.label!r} does not end in "
-                         f"{suffix!r}, so the medium tag cannot be stripped")
-    return transition.label[: -len(suffix)]
+    """The registry label, e.g. ``ARA-3 (LB)`` or ``ARA+2 2K→15K (DM25)``."""
+    return transition.label
 
 
 def legend_entries(axis, fractions):
@@ -199,40 +184,29 @@ def legend_entries(axis, fractions):
 def panel_grid():
     """Which registry entry sits in each cell, as ``{(row, column): transition}``.
 
-    Rows 1 and 2 are the two LB ancestors in clone order, minus the omitted populations; the
-    single surviving DM25 interval opens row 3 on its own.
+    Reading order, ``COLUMNS`` to a row: the REL606 and then the REL607 clones, in clone order
+    and minus the omitted populations, then the single surviving DM25 interval.
     """
-    grid = {}
-    for row, ancestor in enumerate(("REL606", "REL607")):
-        lineages = [t for t in cmn_walksim.TRANSITIONS.values()
-                    if t.dataset == "limdi" and t.ancestor == ancestor
-                    and t.evolved not in LIMDI_OMITTED]
-        if len(lineages) != COLUMNS:
-            raise SystemExit(f"{ancestor} keeps {len(lineages)} clones after the omissions; "
-                             f"the grid is built for {COLUMNS}")
-        for column, transition in enumerate(lineages):
-            grid[(row, column)] = transition
+    panels = [t for ancestor in ("REL606", "REL607") for t in cmn_walksim.TRANSITIONS.values()
+              if t.dataset == "limdi" and t.ancestor == ancestor
+              and t.evolved not in LIMDI_OMITTED]
     couce = [t for t in cmn_walksim.TRANSITIONS.values()
              if t.dataset == "couce" and (t.ancestor, t.evolved) not in COUCE_OMITTED]
     if len(couce) != 1:
         raise SystemExit(f"{len(couce)} DM25 intervals survive the omissions; the grid holds "
                          f"exactly one")
-    grid[(DM25_ROW, 0)] = couce[0]
-    return grid
+    panels += couce
+    if len(panels) > ROWS * COLUMNS - 2:
+        raise SystemExit(f"{len(panels)} panels leave no two cells for the key")
+    return {divmod(index, COLUMNS): transition for index, transition in enumerate(panels)}
 
 
 def build(path):
     grid = panel_grid()
-    figure = plt.figure(figsize=(19.5, 14.4))
-    outer = figure.add_gridspec(2, 1, hspace=OUTER_GAP,
-                                height_ratios=(2.0 + ROW_GAP, 1.0))
-    cells = {}
-    block = outer[0].subgridspec(DM25_ROW, COLUMNS, hspace=ROW_GAP, wspace=0.14)
-    for row in range(DM25_ROW):
-        for column in range(COLUMNS):
-            cells[(row, column)] = block[row, column]
-    for column, cell in enumerate(outer[1].subgridspec(1, COLUMNS, wspace=0.14)):
-        cells[(DM25_ROW, column)] = cell
+    figure = plt.figure(figsize=(19.5, 13.6))
+    layout = figure.add_gridspec(ROWS, COLUMNS, hspace=ROW_GAP, wspace=0.14)
+    cells = {(row, column): layout[row, column]
+             for row in range(ROWS) for column in range(COLUMNS)}
 
     axes, shared = {}, None
     for cell in sorted(grid):
@@ -249,19 +223,17 @@ def build(path):
         last_time = int(curves["times"][-1])
         ladders = markers_for(transition, profile, fractions, last_time)
         floor = min(floor, cmn_walkpanel.draw(axis, curves, ladders, latent=False))
-        # Only the lower row of the LB block names the x axis; the top row keeps its tick
-        # labels but would otherwise repeat the name straight into the block header below it.
+        # Only the last row names the x axis; the rows above keep their tick labels.
         cmn_walkpanel.finish_axis(
             axis, last_time, title=panel_title(transition),
-            xlabel="" if row == 0 else "Fixed background mutations",
+            xlabel="Fixed background mutations" if row == LAST_ROW else "",
             ylabel="Pearson autocorrelation" if column == 0 else None,
             limits=Y_LIMITS)
         # The substitution count belongs in the corner, not on the star: at t = 20 the star is
         # a plateau reference, and writing the count beside it would read as a claim that this
         # many mutations fixed in twenty steps.
-        # Under the title rather than in the lower corner: the lower left of each row's first
-        # panel is where the keys go, and the r100 curves plateau below 0.9, so the top strip
-        # is the one place on every LB panel that nothing else is using.
+        # Under the title, in the top strip, which the r100 curves (plateauing below 0.9) leave
+        # free on every LB panel.
         if transition.read_at == "plateau":
             axis.text(0.97, 0.995, f"measured at $t = {transition.substitutions}$",
                       transform=axis.transAxes, ha="right", va="top",
@@ -281,14 +253,9 @@ def build(path):
         print(f"note: lowest drawn value is {floor:+.3f}, clipped by the "
               f"[{Y_LIMITS[0]}, {Y_LIMITS[1]}] y limits")
 
-    for row, text in enumerate(("REL606 ancestor (LB)", "REL607 ancestor (LB)",
-                                "ARA+2 lineage (DM25)")):
-        axis = axes[(row, 0)]
-        axis.text(-0.28, 1.20, text, transform=axis.transAxes,
-                  ha="left", va="bottom", fontsize=18, fontweight="heavy")
-
-    # One boxed key for the sheet, centred in the empty cells of the DM25 row.
-    empty = [cells[(DM25_ROW, column)].get_position(figure) for column in range(1, COLUMNS)]
+    # One boxed key for the sheet, centred in the empty cells of the last row.
+    empty = [cells[(LAST_ROW, column)].get_position(figure)
+             for column in range(COLUMNS) if (LAST_ROW, column) not in grid]
     centre = ((empty[0].x0 + empty[-1].x1) / 2, (empty[0].y0 + empty[0].y1) / 2)
     key = figure.legend(*legend_entries(axes[(0, 0)], DISPLAY["LB"]["fractions"]),
                         loc="center", bbox_to_anchor=centre, ncol=2, frameon=True,

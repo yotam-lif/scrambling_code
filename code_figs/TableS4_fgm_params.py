@@ -2,7 +2,7 @@
 r"""Table S4: fitted FGM parameters for every background the paper simulates from.
 
 Four DFEs, one row each, all fitted by the same full unbinned maximum likelihood as Figure 4
-(``code_figs/fig4_autocorrelation.py``, cached in ``data/fig3_fgm_fits.json``).  This table does not
+(``code_figs/fig4_autocorrelation.py``, cached in ``cache/shared/fgm_fits.json``).  This table does not
 refit anything -- it reads that cache -- so the numbers here and the curves in Figure 4 cannot
 drift apart.  Run ``python code_figs/fig4_autocorrelation.py`` first if the cache is missing an entry.
 
@@ -74,14 +74,15 @@ halves of the table agree exactly and the column is a check rather than a caveat
 place because it did not always agree: the pre-merge drivers took the CONTINUOUS optimum and
 merely rounded its n, keeping that fit's r, sigma and mu, which differed from the reported
 integer refit by up to 1.4%.  A future divergence would show up here instead of silently.
-``nan`` means no cache for that background -- run ``python code_figs/sim_walk_caches.py``.
+A missing walk cache (cache/shared/fgm_ht) is simulated on first use; ``nan`` means none could
+be found or built for that background.
 
 The approximate 95% confidence intervals for r, sigma and mu are observed-information
 (Wald) intervals in log-parameter coordinates, conditional on the reported integer n.
 Canonical lower limits are clipped to the support of the observed data. These describe
 local likelihood curvature; they do not account for uncertainty in choosing n.
 
-    data/exper/TableS4_fgm_params.csv
+    data/TableS4_fgm_params.csv
     columns: dataset, background, assay, N, s_min, s_max,
              canon_n_cont, canon_n, canon_r, canon_r_ci_low, canon_r_ci_high,
              canon_sigma, canon_sigma_ci_low, canon_sigma_ci_high, canon_loglik,
@@ -111,7 +112,7 @@ from cmn import cmn_exper, cmn_fgm  # noqa: E402
 from cmn.cmn_cauchy_fgm import cauchy_fgm_dfe_logpdf, cauchy_fgm_survival  # noqa: E402
 from cmn.cmn_exper import DATA_DIR  # noqa: E402
 
-FIT_JSON = os.path.join(REPO_DIR, "data", "fig3_fgm_fits.json")
+FIT_JSON = cmn_walksim.FIT_JSON
 OUT_CSV = os.path.join(DATA_DIR, "TableS4_fgm_params.csv")
 
 COLUMNS = ["dataset", "background", "assay", "N", "s_min", "s_max",
@@ -124,7 +125,7 @@ COLUMNS = ["dataset", "background", "assay", "N", "s_min", "s_max",
            "dloglik_heavy_minus_canon"]
 
 # The four fitted backgrounds, in the order the paper meets them, with the medium each DFE was
-# measured in.  The key is the entry name in fig3_fgm_fits.json; the label is what the row is
+# measured in.  The key is the entry name in fgm_fits.json; the label is what the row is
 # called here, which is the strain rather than the fit-file key.
 ROWS = (
     ("limdi_REL606", "Limdi", "REL606", "LB"),
@@ -135,7 +136,8 @@ ROWS = (
 
 
 def load_fits(path=FIT_JSON):
-    with open(path, encoding="utf-8") as handle:
+    """The stored fits, made first (by fig4's fit) if the file is missing."""
+    with open(cmn_walksim.ensure_fits(path), encoding="utf-8") as handle:
         stored = json.load(handle)
     entries = stored.get("datasets", {})
     missing = [key for key, *_ in ROWS if key not in entries]

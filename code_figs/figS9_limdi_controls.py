@@ -28,6 +28,7 @@ diagonal.  Points below the floor are hidden only; they still count toward the d
 the Pearson r.
 
 Run from anywhere:  python code_figs/figS9_limdi_controls.py
+Inputs:             data/data_limdi/, data/TableS5_limdi_half_max.csv
 Output:             figs_paper/figS9_limdi_controls.pdf
 """
 

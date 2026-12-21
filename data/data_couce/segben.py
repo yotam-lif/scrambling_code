@@ -1,3 +1,14 @@
+"""Python port of the ``segben.png`` plot in Couce et al.'s ``beneficials_accross_backgrounds.R``.
+
+Selects the beneficial segments (0.015 < fitted1 <= 0.3, abn > 1, one per site) at 0K, 2K and
+15K of the Ara+2 (DM25) series and draws each one's selection coefficient as an arrow between
+backgrounds: left panel 0K <-> 2K (0K-beneficial forward, 2K-beneficial backward), right panel
+2K <-> 15K.
+
+Standalone reference script, not used by any figure or table in the repo.  Reads the
+``*fitted_fil.txt`` tables and writes ``segben.png`` in the CURRENT directory, so run it from
+data/data_couce/.
+"""
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt

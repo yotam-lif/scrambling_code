@@ -1,3 +1,15 @@
+"""Python port of Couce et al.'s ``overlaps.R``: layered beneficial-DFE histograms (Ara+2, DM25).
+
+Rebuilds Repi/Tepi/Fepi as in ``beneficials_accross_backgrounds.R`` -- segments with
+0.015 < fitted1 <= 0.3 and abn > 1 at 0K (R), 2K (M) or 15K (K), one per site, with their
+fitted1 in all three backgrounds -- keeps rows with >= 2 values, and draws two panels: the
+0K-beneficial set at 0K (grey) against the same segments at 2K and 15K (purple, raised), and
+the 2K/15K-beneficial sets at 2K/15K against the same segments at 0K.
+
+Standalone reference script, not used by any figure or table in the repo.  Reads the
+``*fitted_fil.txt`` tables and writes ``overlapped_DFEs.png`` in the CURRENT directory, so run
+it from data/data_couce/.
+"""
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt

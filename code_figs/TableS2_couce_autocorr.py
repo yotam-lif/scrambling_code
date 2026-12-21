@@ -5,7 +5,7 @@ The Couce analog of TableS1.  For every transition ``early -> late`` we ask how 
 knockout's fitness effect measured in the EARLIER background predicts its effect in the LATER
 one, over the segments assayed in both, and report the Pearson ``r`` of the matched pairs on
 four nested subsets defined from the early side alone.  Data: Couce et al., three sequenced
-timepoints of the LTEE Ara+2 lineage (data/exper/data_couce), per-SEGMENT transposon-insertion
+timepoints of the LTEE Ara+2 lineage (data/data_couce), per-SEGMENT transposon-insertion
 effects.  Effects are log-fitness selection coefficients, so no conversion is needed.
 
 WHAT THE ROWS ARE.
@@ -69,12 +69,13 @@ obtained by removing exactly 0%, 2%, 5% and 10% of the LARGEST-MAGNITUDE early e
     deleterious fraction, which left a one-sided subset: the whole beneficial tail kept, only the
     deleterious one trimmed.  Ranking on |s| drops the largest effects of EITHER sign, so the
     retained set is symmetric about zero and each rung is a statement about the near-neutral bulk.
-    It is the rule ``cmn/cmn_scatter.py`` applies in fig1 and figs S10-S11 and the rule the walk
+    It is the rule ``cmn/cmn_scatter.py`` applies in fig2 row 2 and figs S8-S11 and the rule the walk
     caches behind the simulated columns are generated under, so a measured number, its scatter
     panel and its simulated counterpart all mean the same thing.
 
-The 2% rung is the one fig1 F and figs S10-S11 report, and it is here because the Couce DFE is
-compact: its 5% cut already sits inside the bulk, so by r_95 the ladder is no longer removing a
+The 2% rung is the one fig4 panel E and figS13's DM25 panel draw as r_Bulk (fig2 F cuts its
+0K -> 2K pair at 3%; figs S10-S11 use 2% on the Ascensao panels), and it is here because the Couce
+DFE is compact: its 5% cut already sits inside the bulk, so by r_95 the ladder is no longer removing a
 tail at all.  That is also why r_95 and r_90 fall so much faster here than in TableS1 -- they are
 eating signal, not tail.
 
@@ -97,8 +98,9 @@ the early-ranked subsets inside each simulation.  This is an expected raw correl
 scrambling, not an estimate of a corrected correlation.
 
 SIMULATED COLUMNS (``r_100_sim_*`` and ``r_98_sim_*``), transition rows only.  What the fitted
-adaptive walk predicts for the two rungs the paper reports, from the caches written by
-``code_figs/sim_walk_caches.py`` under the SAME |s| subset rule as the measured columns.
+adaptive walk predicts for the two rungs the paper reports, from the walk caches in
+cache/shared/fgm_ht (``cmn_walksim``; a missing one is simulated on first use) under the SAME |s|
+subset rule as the measured columns.
 500 SSWM walks in a heavy-tailed (radial beta-prime) FGM, with a probe library the size of the
 matched segment set drawn inside the observed early effect window.  ``_sim_latent`` is the
 model's own effects with no measurement error; ``_sim_noisy`` re-measures them with the
@@ -106,7 +108,7 @@ published per-segment errors assigned by effect rank, and is the like-for-like c
 
     EACH TRANSITION IS SIMULATED FROM ITS OWN EARLY BACKGROUND.  0K -> 2K and 0K -> 15K start
     from the 0K MLE; 2K -> 15K starts from the 2K MLE (``couce_2K`` in
-    ``data/fig3_fgm_fits.json``), because by 2K the population is on a different part of the
+    ``cache/shared/fgm_fits.json``), because by 2K the population is on a different part of the
     landscape -- the fitted radius has fallen from r = 0.53 to r = 0.43 -- and starting that
     walk at 0K would ask the model to re-traverse 2,000 generations it has already covered.
     2K is the only background in either dataset that is fitted as well as being an endpoint,
@@ -122,8 +124,9 @@ because the Couce intervals are 8 to 30 mutations, the same order as the walks t
     is reported for every row precisely so this is visible: 0K -> 15K is read at t = 30 against a
     median walk length of 27, so over half the walks have already reached their peak by then and
     that row is closer to a plateau reading than to a mid-walk one.  0K -> 2K at t = 8 is
-    genuinely mid-walk.  This costs nothing in validity -- the Couce driver holds a walk at its
-    peak once it runs out of beneficial mutations, so all 500 contribute at every step and no row
+    genuinely mid-walk.  This costs nothing in validity -- the Couce walks are simulated with
+    ``termination="hold"`` (``cmn_walksim``), which holds a walk at its peak once it runs out of
+    beneficial mutations, so all 500 contribute at every step and no row
     is a median over a thinning set of survivors -- but it does mean the three rows are not
     equally far along their walks, and a flat comparison across them would hide that.
 
@@ -140,7 +143,7 @@ effect size or by error -- but each weighted by w = 1/(sterr_early^2 + sterr_lat
 NOT disattenuation: it does not divide the noise out, it changes which segments dominate the
 sum, demoting the badly measured ones instead of trusting them equally.
 
-    data/exper/TableS2_couce_autocorr.csv
+    data/TableS2_couce_autocorr.csv
     columns: dataset, transition, kind, delta_gen, n_fixed_mut,
              n_100, r_100, r_100_null, r_100_sim_latent, r_100_sim_noisy, r_100_w,
              n_98, cut_98, r_98, r_98_null, r_98_sim_latent, r_98_sim_noisy,
@@ -166,7 +169,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(SCRIPT_DIR)
 if REPO_DIR not in sys.path:
     sys.path.insert(0, REPO_DIR)
-from cmn import cmn_exper, cmn_walkcache, cmn_walksim  # noqa: E402  (shared loaders, walk-cache reader, walk registry)
+from cmn import cmn_exper, cmn_walksim  # noqa: E402  (shared loaders; walk registry and cache reader)
 from cmn.cmn_exper import DATA_DIR  # noqa: E402
 
 OUT_CSV = os.path.join(DATA_DIR, "TableS2_couce_autocorr.csv")
@@ -180,11 +183,11 @@ COLUMNS = ["dataset", "transition", "kind", "delta_gen", "n_fixed_mut",
 
 # One cache per transition, shared with Figure 4 and located through the registry in
 # ``cmn_walksim``.  It holds a wider subset ladder than this table reports, so rungs are
-# selected by fraction rather than by position -- see ``cmn_walkcache.column_for``.
+# selected by fraction rather than by position -- see ``cmn_walksim.column_for``.
 WALK_DIR = cmn_walksim.WALK_DIR
 
 # Fractions of the EARLY side removed, LARGEST |effect| first.  0.00 keeps every matched pair,
-# so the subsets are nested.  The 2% rung is the one fig1 F and figs S10-S11 report; TableS1's
+# so the subsets are nested.  The 2% rung is the one fig4 panel E draws; TableS1's
 # 5%/10% rungs are kept for comparability of shape, not of value -- see the docstring on why
 # they eat signal rather than tail in this dataset.
 TAIL_EXCLUSIONS = (0.00, 0.02, 0.05, 0.10)
@@ -346,8 +349,9 @@ def early_exclusion_ladder(a, a_err, b, b_err, null_seed):
 def simulated_ladder(early, late):
     """Simulated latent and noisy r per subset, read at this interval's fixed-mutation count.
 
-    Returns ``None`` when the walk cache is absent, so the table still builds where the walks
-    have not been run; a cache simulated under a different subset rule is a hard error instead,
+    A missing walk cache is simulated by ``cmn_walksim.find_cache``; ``None`` is returned
+    only if it still cannot be found.  A cache simulated under a different subset rule is a
+    hard error instead,
     since reporting it beside an |s|-rule measurement would not look wrong anywhere.
     """
     transition = cmn_walksim.TRANSITIONS[f"couce_{early}_{late}"]
@@ -355,8 +359,8 @@ def simulated_ladder(early, late):
         path = cmn_walksim.find_cache(transition, WALK_DIR)
     except FileNotFoundError:
         return None
-    cache = cmn_walkcache.read(path)
-    cmn_walkcache.require_mode(cache, EXCLUSION_MODE, TAIL_EXCLUSIONS)
+    cache = cmn_walksim.read_cache(path)
+    cmn_walksim.require_mode(cache, EXCLUSION_MODE, TAIL_EXCLUSIONS)
     expected = FIT_DATASETS[early]
     stored = cache["metadata"].get("fit_dataset")
     # 0K walks predate the ``fit_dataset`` key and carry the standalone 0K fit file, which is
@@ -366,7 +370,7 @@ def simulated_ladder(early, late):
         raise RuntimeError(
             f"{os.path.basename(path)} was simulated from fit_dataset={stored!r}, "
             f"not {expected!r}")
-    return cmn_walkcache.ladder(cache, time=N_FIXED_MUT[(early, late)],
+    return cmn_walksim.ladder(cache, time=N_FIXED_MUT[(early, late)],
                                 exclusions=TAIL_EXCLUSIONS)
 
 
@@ -543,7 +547,7 @@ def main(argv=None):
                      if r["kind"] == "evolved" and not np.isfinite(r["r_100_sim_latent"])]
     if without_walks:
         print("\nNo walk cache found for: " + ", ".join(without_walks))
-        print("  run  python code_figs/sim_walk_caches.py --select dataset=couce")
+        print("  build them with  cmn_walksim.load_or_run(t) for t in cmn_walksim.select('dataset=couce')")
 
     simulated = [r for r in rows
                  if r["kind"] == "evolved" and np.isfinite(r["r_100_sim_noisy"])]

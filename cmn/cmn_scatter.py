@@ -18,6 +18,8 @@ a control).  Every instance shows
 
 so it lives here rather than being copied per figure.  :func:`finish_density_panel` applies
 everything after :func:`scatter_panel`, and :func:`draw_panel_grid` does both for a grid.
+Beyond those panels, :func:`apply_style`, :func:`limdi_half_max_cut`, ``R_LABELS`` and the
+band colours are also used by figs S12-S13 and ``cmn_walkpanel``.
 
 Excluding on |x| rather than on x alone is what makes the second r a statement about the
 near-neutral bulk.  Pearson r is dominated by whatever sits farthest from the origin, and in
@@ -119,7 +121,7 @@ INSET_LIMITS = (-0.05, 0.05)
 # Limdi panels cut at the pooled half-max edge p* of -dr/dp over the ten retained lineages,
 # read from Table S5 by :func:`limdi_half_max_cut`, rather than at a round 10%.
 HALF_MAX_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data",
-                              "exper", "TableS5_limdi_half_max.csv")
+                              "TableS5_limdi_half_max.csv")
 R_LABELS = ("All", "Bulk")
 
 # Lower limit of both axes in every Limdi and Couce panel; points below it are not drawn but
@@ -445,7 +447,8 @@ def finish_density_panel(ax, x, y, results, leader=BULK_LEADER, key_rect=DENSITY
 def limdi_half_max_cut(lineage="pooled"):
     """The half-max edge p* of a Table S5 row, as a fraction.
 
-    Run ``code_figs/TableS5_limdi_half_max.py`` first.
+    Read from the committed ``data/TableS5_limdi_half_max.csv``; the script that
+    produced it is not in this repo.
     """
     with open(HALF_MAX_TABLE, newline="") as fh:
         for row in csv.DictReader(fh):
@@ -455,7 +458,7 @@ def limdi_half_max_cut(lineage="pooled"):
 
 
 def style_scatter_axes(ax):
-    """The open, detached frame these panels share with fig1's DFE panels."""
+    """The open, detached frame these panels share with fig2's DFE panels (row 1)."""
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("bottom", "left"):

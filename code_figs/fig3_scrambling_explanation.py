@@ -1,16 +1,40 @@
-"""Create an entirely vector, editable Inkscape version of Figure 3.
+"""Figure 3, the scrambling schematic, drawn entirely in vector.
 
-Includes the Gaussian fitness function and axis styling from the original plot.
-No raster images are embedded. Run with the project's Python environment.
+Two stacked panels over the same Gaussian fitness landscape exp(-(r1^2 + r2^2)/2) on
+[-3, 3]^2 (plasma colormap, as native SVG gradients, with a fitness colorbar each):
+A  a starting and a scrambled genotype (coins) joined by a scrambling arc, with the same
+   mutation arrow drawn green at the start and red after scrambling;
+B  two dashed fitness contours, with green/red mutation arrows from a low- and a
+   high-fitness genotype.
+The figure is built as an SVG (shapes are named Inkscape layers/objects; no raster images are
+embedded) and exported to PDF with Inkscape, which must be installed.  No SVG is kept.
+
+Run from anywhere:  python code_figs/fig3_scrambling_explanation.py
+Output:             figs_paper/fig3_scrambling_explanation.pdf
 """
 from pathlib import Path
 from io import BytesIO
+import shutil
+import subprocess
+import tempfile
 import xml.etree.ElementTree as E
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
 SCRIPT_DIR = Path(__file__).resolve().parent
+OUT_PATH = SCRIPT_DIR.parent / "figs_paper" / "fig3_scrambling_explanation.pdf"
+
+
+def find_inkscape():
+    """The Inkscape executable: on PATH, or the macOS application bundle."""
+    inkscape = shutil.which("inkscape")
+    mac_app = Path("/Applications/Inkscape.app/Contents/MacOS/inkscape")
+    if inkscape is None and mac_app.is_file():
+        inkscape = str(mac_app)
+    if inkscape is None:
+        raise SystemExit("Inkscape is required to export the PDF; install it or add it to PATH.")
+    return inkscape
 
 
 def gaussian_fitness(r1, r2):
@@ -164,10 +188,16 @@ def main():
             if not node.get('{'+I+'}label'):
                 label(node, 'Fitness contour' if node.tag.endswith('ellipse') else 'Mutation arrow' if node.get('fill') in [green,red] else 'Scrambling arrow')
     assert not list(root.iter('{'+S+'}image'))
-    output = SCRIPT_DIR / 'ext_svg' / 'fig3_scrambling_explanation.svg'
-    output.parent.mkdir(parents=True, exist_ok=True)
-    E.ElementTree(root).write(output,encoding='utf-8',xml_declaration=True)
-    print(output)
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        svg = Path(tmp) / 'fig3_scrambling_explanation.svg'
+        E.ElementTree(root).write(svg, encoding='utf-8', xml_declaration=True)
+        subprocess.run([find_inkscape(), str(svg), '--export-type=pdf',
+                        f'--export-filename={OUT_PATH}', '--export-area-page',
+                        '--export-text-to-path'], check=True, capture_output=True)
+    if not OUT_PATH.is_file():
+        raise SystemExit(f'Inkscape did not write {OUT_PATH}')
+    print(f'Saved: {OUT_PATH}')
 
 if __name__ == '__main__':
     main()

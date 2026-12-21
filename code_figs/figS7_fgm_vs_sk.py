@@ -1,6 +1,6 @@
 r"""Why the DFE narrows along adaptive walks in FGM but not in the SK model.
 
-A 2x3 figure. Panels A-D are built from the stored adaptive walks, panels E-F from random
+A 2x3 figure. Panels A-D are built from adaptive walks simulated here, panels E-F from random
 genotypes drawn here.
 
   A  SK. Weight of the genotype on the eigenmodes of J, per eigenvalue bin, at the start and at
@@ -21,36 +21,49 @@ genotypes drawn here.
 
 Conventions
 -----------
-SK. The stored p=2 couplings have variance 2/N for i<j; the dense symmetric matrix is divided
-by sqrt(2), so that its spectrum is the semicircle on [-2, 2] as in the SI text. The weights and
-the normalised DFE variance do not depend on this scale; V_G is in these units.
+SK. The walks are ``cmn_sims.pspin_walks`` (pure p = 2, with ``cmn_pspin``): ``init_J`` draws
+the couplings, with variance 2/N for i<j, and ``relax_pspin`` runs the SSWM walk from a random
+genotype until no flip is beneficial, each walk seeded from master seed 1. The
+precision of the couplings and of the walk is float32 by default, float64 with --sk-float 64.
+The landscape of each walk is rebuilt here from its seed.
+In the analysis the dense symmetric matrix is divided by sqrt(2), so that its spectrum is the
+semicircle on [-2, 2] as in the SI text. The weights and the normalised DFE variance do not
+depend on this scale; V_G is in these units.
 
-FGM. The stored walks start at tau = 0. The genotype is binary: a mutation hit a second time
-is reverted (r -= delta), which happens 65 times in the 1000 stored walks. tau_0 is the solution of D tau_0 = -r_0 of smallest norm.
+FGM. The walks are ``Fisher.relax(revert=False)`` (seed = replicate index): they start at
+tau = 0, r_0 = (sqrt(n), 0, ..., 0), and take beneficial mutations with probability
+proportional to their effect on the fitness exp(-|r|^2). A mutation is never reverted: a locus
+hit again adds its delta again, so tau_i counts how many times locus i fixed. tau_0 is the solution of D tau_0 = -r_0 of smallest norm.
 With this choice the part of x in the null space of E is the part of tau in it, which vanishes
 at the start of the walk, so the start curve in panel B is exactly zero on the zero eigenvalues.
-The DFE is the log-fitness effect of adding each mutation, -r . delta - |delta|^2 / 2.
+The DFE of panel C is -r . delta^i - |delta^i|^2 / 2 for every locus i (half the log-fitness
+effect of adding delta^i; the factor drops out of the normalised variance), which is the
+walk's own DFE, since every locus always offers +delta^i.
 
-Data and cache
---------------
-data/sim/PSPIN/N1500_P2_pure_repeats10.pkl (J, initial genotype and flip sequence; replayed
-here) and data/sim/FGM/fgm_rps1000_n4_sig0.05.pkl, N = 4000, first 100 walks (flips and trajectory; the mutation
-vectors are regenerated from the seed, which is the replicate index). The aggregated curves are
-cached in data/sim/cache/figS7_fgm_vs_sk_cache.pkl; delete it or pass --refresh to rebuild.
+Simulations and cache (``cmn_simcache``)
+----------------------------------------
+Every simulation is run on the first call and cached in <repo root>/cache; later calls load
+it. --refresh reruns them, --workers sets the number of processes.
+  cache/shared/pspin_N1500_P2_reps10_float<bits>_seed1.pkl
+             SK, 10 walks: seed, initial genotype, flip sequence and DFE at every step
+             (shared with figS14); with --sk-float 64 a separate float64 set;
+  cache/figS7_fgm_vs_sk.pkl
+             FGM, n = 4, N = 4000, sigma = 0.05, 100 walks: flips and trajectory, and the
+             counts of genotypes near the peak for panels E and F.
+A few minutes on several cores in all.
 
-Panels E and F use no stored data. Each point is an average over independent landscapes, with
-random genotypes drawn in each (see ``_sk_fraction_task`` and ``_fgm_fraction_task``). In FGM
-the walk starts at the optimum, r_0 = 0, so that sigma is the only scale; a start at r_0
-multiplies the fraction by exp(-|r_0|^2 / (N sigma^2)). The fractions are cached in
-data/sim/cache/figS7_genotype_fraction_cache.pkl, rebuilt on --refresh-fractions (a few minutes
-on several cores).
+Output: figs_paper/figS7_fgm_vs_sk.pdf
+
+Panels E and F: each point is an average over independent landscapes, with random genotypes
+drawn in each (see ``_sk_fraction_task`` and ``_fgm_fraction_task``). In FGM the genotype
+tau = 0 sits at the optimum, r_0 = 0, so that sigma is the only scale; an offset r_0 multiplies
+the fraction by exp(-|r_0|^2 / (N sigma^2)). The SK landscapes of panel F are drawn directly
+(couplings of variance 1/N), not with ``cmn_pspin``.
 """
 
 import argparse
 import os
-import pickle
 import sys
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import matplotlib as mpl
@@ -63,8 +76,7 @@ from scipy.special import erfc, gammaln
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
-from cmn import cmn_pdf
-from cmn.cmn_fgm import Fisher
+from cmn import cmn_pdf, cmn_simcache, cmn_sims
 
 cmn_pdf.inline_pdf_colors()   # markers print in colour from Windows
 
@@ -89,19 +101,17 @@ END_COLOR = CMR_COLORS[0]      # panels A and B, both models
 
 # ───────────────────────────────── Configuration ─────────────────────────────────
 SK_N = 1500
-SK_FILE = os.path.join(_REPO_ROOT, "data", "sim", "PSPIN", f"N{SK_N}_P2_pure_repeats10.pkl")
+SK_REPS = 10            # SK walks, one coupling matrix each
+SK_PEAK_TOL = {"32": 1e-4, "64": 1e-9}   # largest DFE allowed at the end of the replayed walk
 FGM_N_DIM, FGM_N_LOCI, FGM_SIGMA = 4, 4000, 0.05
-FGM_REPS = 100          # walks used, out of the 1000 stored
-FGM_FILE = os.path.join(_REPO_ROOT, "data", "sim", "FGM", f"fgm_rps1000_n{FGM_N_DIM}_sig{FGM_SIGMA}.pkl")
-CACHE_PATH = os.path.join(_REPO_ROOT, "data", "sim", "cache", "figS7_fgm_vs_sk_cache.pkl")
+FGM_REPS = 100          # FGM walks; the seed of walk k is k
+FGM_PARAMS = cmn_sims.fgm_params(n=FGM_N_DIM, sigma=FGM_SIGMA, m=FGM_N_LOCI, revert=False)
 OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS7_fgm_vs_sk.pdf")
 
 PHI_GRID = np.linspace(0.01, 1.0, 100)       # panel D
 WALK_GRID = np.linspace(0.0, 100.0, 101)     # panel C, percent of the walk
 
 # Panels E and F: fraction of genotypes near the peak.
-FRAC_CACHE_PATH = os.path.join(_REPO_ROOT, "data", "sim", "cache",
-                               "figS7_genotype_fraction_cache.pkl")
 FRAC_SEED = 20261204
 FRAC_MIN_HITS = 20                      # points with fewer genotypes found are not drawn
 FRAC_COLORS = CMR_COLORS[:3]
@@ -135,14 +145,13 @@ def apply_axis_style(ax, label):
 
 
 # ─────────────────────────────────────── SK ──────────────────────────────────────
-def _dense_sk_matrix(J):
-    """Dense symmetric interaction matrix with the semicircle on [-2, 2]."""
-    sector = J["sectors"][0]
-    i, j = sector["spin_indices"]
-    M = np.zeros((J["N"], J["N"]))
-    M[i, j] = sector["couplings"]
-    M = M + M.T
-    return M / np.sqrt(2.0)
+def _dense_sk_matrix(couplings, N):
+    """Dense symmetric interaction matrix with the semicircle on [-2, 2], from the p=2 couplings
+    of ``cmn_pspin.init_J``, listed in the lexicographic order of the pairs i<j (that of
+    np.triu_indices)."""
+    M = np.zeros((N, N))
+    M[np.triu_indices(N, 1)] = couplings
+    return (M + M.T) / np.sqrt(2.0)
 
 
 def _split_curves(p, lam):
@@ -158,13 +167,12 @@ def _split_curves(p, lam):
     return np.array(q), np.array(vg)
 
 
-def compute_sk():
-    with open(SK_FILE, "rb") as f:
-        walks = pickle.load(f)
+def compute_sk(walks, sk_float):
     out = {"lam": [], "p_start": [], "p_end": [], "var": [], "q": [], "vg": [], "lam_bar": []}
     for rep, entry in enumerate(walks):
-        M = _dense_sk_matrix(entry["J"])
-        N = M.shape[0]
+        N = len(entry["init_sigma"])
+        J = cmn_sims.pspin_landscape(N, 2, entry["seed"], sk_float)
+        M = _dense_sk_matrix(J["sectors"][0]["couplings"], N)
         lam, U = np.linalg.eigh(M)
         lam, U = lam[::-1], U[:, ::-1]                    # largest eigenvalue first
         out["lam"].append(lam)
@@ -173,10 +181,10 @@ def compute_sk():
         h = M @ S
         var = [np.var(-2.0 * S * h)]
         for k in entry["flip_seq"]:
-            h -= 2.0 * S[k] * M[:, k]
+            h -= 2.0 * S[k] * M[k]
             S[k] = -S[k]
             var.append(np.var(-2.0 * S * h))
-        assert np.all(-2.0 * S * h <= 1e-9), "replayed walk does not end at a peak"
+        assert np.all(-2.0 * S * h <= SK_PEAK_TOL[sk_float]), "replayed walk does not end at a peak"
         var = np.array(var) / var[0]
         out["var"].append(np.interp(WALK_GRID, np.linspace(0, 100, len(var)), var))
         p_end = (U.T @ S) ** 2 / N
@@ -191,17 +199,15 @@ def compute_sk():
 
 
 # ─────────────────────────────────────── FGM ─────────────────────────────────────
-def compute_fgm():
-    with open(FGM_FILE, "rb") as f:
-        walks = pickle.load(f)[:FGM_REPS]
+def compute_fgm(walks):
     n, N, sig = FGM_N_DIM, FGM_N_LOCI, FGM_SIGMA
     out = {"eig": [], "strip_start": [], "strip_end": [], "null_start": [], "null_end": [],
            "var": [], "var_bg": [], "q_end": []}
     for rep, walk in enumerate(walks):
-        deltas = Fisher(n=n, sigma=sig, m=N, random_state=rep).deltas     # (N, n)
+        assert walk["at_peak"], f"FGM walk {rep} did not reach a peak"
+        deltas = cmn_sims.fgm_model(FGM_PARAMS, walk["seed"]).deltas      # (N, n)
         traj = np.asarray(walk["traj"])
         flips = np.asarray(walk["flips"])
-        assert np.allclose(traj[1] - traj[0], deltas[flips[0]]), "mutation vectors not reproduced"
         D = deltas.T                                                      # n x N
         # D = W diag(s) V^T; the eigenvalues of E are s^2 and its non-null eigenvectors are V.
         W, s, _ = np.linalg.svd(D, full_matrices=False)
@@ -210,10 +216,8 @@ def compute_fgm():
         out["eig"].append(-s ** 2)            # non-zero eigenvalues of -E, largest first
         r0 = traj[0]
         tau0 = -np.linalg.pinv(D) @ r0        # smallest-norm solution of D tau_0 = -r_0
-        # The genotype is binary: a second hit at a locus reverts the mutation (r -= delta).
-        tau_end = np.zeros(N)
-        for k in flips:
-            tau_end[k] = 1.0 - tau_end[k]
+        # No reverts: tau_i counts the fixations at locus i, so D tau = r - r_0.
+        tau_end = np.bincount(flips, minlength=N).astype(float)
         for name, tau, r in (("start", np.zeros(N), r0), ("end", tau_end, traj[-1])):
             x = tau - tau0
             assert np.allclose(D @ x, r)
@@ -235,19 +239,17 @@ def compute_fgm():
     return {k: np.array(v) for k, v in out.items()}
 
 
-def load_curves(refresh=False):
-    if os.path.exists(CACHE_PATH) and not refresh:
-        with open(CACHE_PATH, "rb") as f:
-            return pickle.load(f)
-    print("Replaying the SK walks...")
-    sk = compute_sk()
-    print("Replaying the FGM walks...")
-    fgm = compute_fgm()
-    curves = {"sk": sk, "fgm": fgm}
-    os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
-    with open(CACHE_PATH, "wb") as f:
-        pickle.dump(curves, f)
-    return curves
+def simulate(spec):
+    """The simulations cached in cache/figS7_fgm_vs_sk.pkl."""
+    return {"fgm_walks": cmn_sims.fgm_walk_set(FGM_PARAMS, range(FGM_REPS), label="FGM walks"),
+            "fractions": compute_fractions()}
+
+
+SPEC = {"fgm": FGM_PARAMS, "fgm_reps": FGM_REPS, "frac_seed": FRAC_SEED,
+        "sk_w": SK_W, "sk_frac_n": SK_FRAC_N, "sk_frac_couplings": SK_FRAC_COUPLINGS,
+        "sk_frac_samples": SK_FRAC_SAMPLES, "fgm_frac_dims": FGM_FRAC_DIMS,
+        "fgm_frac_n": FGM_FRAC_N, "fgm_frac_radius": FGM_FRAC_RADIUS,
+        "fgm_frac_landscapes": FGM_FRAC_LANDSCAPES, "fgm_frac_half": FGM_FRAC_HALF}
 
 
 # ───────────────────────── Fraction of genotypes near the peak ────────────────────
@@ -297,11 +299,10 @@ def compute_fractions():
                 for N in SK_FRAC_N for rep in range(SK_FRAC_COUPLINGS)]
     fgm_tasks = [(n, N, FGM_FRAC_HALF[n], [FRAC_SEED, n, N, rep])
                  for n in FGM_FRAC_DIMS for N in FGM_FRAC_N for rep in range(FGM_FRAC_LANDSCAPES)]
-    with ProcessPoolExecutor() as pool:
-        print(f"SK: {len(sk_tasks)} landscapes...", flush=True)
-        sk_counts = np.array(list(pool.map(_sk_fraction_task, sk_tasks, chunksize=4)))
-        print(f"FGM: {len(fgm_tasks)} landscapes...", flush=True)
-        fgm_counts = np.array(list(pool.map(_fgm_fraction_task, fgm_tasks, chunksize=4)))
+    sk_counts = np.array(cmn_simcache.run_parallel(
+        _sk_fraction_task, sk_tasks, label="SK genotype fractions", chunksize=4))
+    fgm_counts = np.array(cmn_simcache.run_parallel(
+        _fgm_fraction_task, fgm_tasks, label="FGM genotype fractions", chunksize=4))
     # counts[..., landscape] and the number of genotypes drawn in each landscape
     sk_counts = sk_counts.reshape(len(SK_FRAC_N), SK_FRAC_COUPLINGS, len(SK_W))
     fgm_counts = fgm_counts.reshape(len(FGM_FRAC_DIMS), len(FGM_FRAC_N), FGM_FRAC_LANDSCAPES)
@@ -311,18 +312,6 @@ def compute_fractions():
         "fgm": {"N": np.array(FGM_FRAC_N), "n": np.array(FGM_FRAC_DIMS), "counts": fgm_counts,
                 "drawn": np.array([FGM_FRAC_HALF[n] ** 2 for n in FGM_FRAC_DIMS])},
     }
-
-
-def load_fractions(refresh=False):
-    if os.path.exists(FRAC_CACHE_PATH) and not refresh:
-        with open(FRAC_CACHE_PATH, "rb") as f:
-            return pickle.load(f)
-    print("Counting genotypes near the peak...")
-    fractions = compute_fractions()
-    os.makedirs(os.path.dirname(FRAC_CACHE_PATH), exist_ok=True)
-    with open(FRAC_CACHE_PATH, "wb") as f:
-        pickle.dump(fractions, f)
-    return fractions
 
 
 def sk_fraction_theory(N, w):
@@ -468,11 +457,15 @@ def plot_fgm_fraction(ax, frac):
     _fraction_legend(ax, r"$N^{-n/2}\,/\,\Gamma(n/2+1)$", loc="lower left")
 
 
-def main(refresh=False, refresh_fractions=False):
+def main(refresh=False, sk_float="32"):
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
-    curves = load_curves(refresh=refresh)
-    sk, fgm = curves["sk"], curves["fgm"]
-    fractions = load_fractions(refresh=refresh_fractions)
+    sk_walks = cmn_sims.pspin_walks(SK_N, 2, SK_REPS, float_bits=sk_float, refresh=refresh)
+    sims = cmn_simcache.load_or_simulate(__file__, SPEC, simulate, refresh=refresh)
+    print("Replaying the SK walks...")
+    sk = compute_sk(sk_walks, sk_float)
+    print("Replaying the FGM walks...")
+    fgm = compute_fgm(sims["fgm_walks"])
+    fractions = sims["fractions"]
 
     fig, axes = plt.subplots(2, 3, figsize=(18.0, 9.6))
     fig.subplots_adjust(wspace=0.36, hspace=0.50)
@@ -518,8 +511,9 @@ def main(refresh=False, refresh_fractions=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--refresh", action="store_true", help="rebuild the cache of panels A-D")
-    parser.add_argument("--refresh-fractions", action="store_true",
-                        help="rebuild the cache of panels E-F")
+    cmn_simcache.add_cache_args(parser)
+    parser.add_argument("--sk-float", choices=sorted(cmn_sims.FLOAT_DTYPES), default="32",
+                        help="float precision of the SK couplings and walks (default 32)")
     args = parser.parse_args()
-    main(refresh=args.refresh, refresh_fractions=args.refresh_fractions)
+    cmn_simcache.set_workers(args.workers)
+    main(refresh=args.refresh, sk_float=args.sk_float)

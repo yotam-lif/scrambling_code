@@ -2,9 +2,10 @@
 r"""One autocorrelation panel: simulated walks, their noisy re-measurement, measured stars.
 
 Every figure that puts a DFE autocorrelation against fixed background mutations draws the same
-panel -- Figure 4's bottom row for three hand-picked columns, and the supplementary sheet for
-all twelve LB lineages at once.  The panel lives here so those two cannot drift apart, in the
-same way ``cmn_scatter.scatter_panel`` holds the scatter panels the two of them share.
+panel -- Figure 4's bottom row for three hand-picked columns, and figure S13 for all twelve LB
+lineages at once.  The panel lives here so those two cannot drift apart, in the same way
+``cmn_scatter.scatter_panel`` holds the scatter panel of fig2 row 2 and figs S8-S11.  The
+caches it reads are those of ``cmn_walksim`` (``curves`` goes through ``read_cache``).
 
 WHAT A PANEL SHOWS
 
@@ -14,10 +15,11 @@ WHAT A PANEL SHOWS
   stars    the MEASURED correlation, on the same |s|-ranked ladder as the curves.
 
 Two subsets are drawn per panel by default: the whole library, and the library minus its
-largest-|s| ancestral fraction.  Which fraction is the caller's business -- 10% for Limdi,
-whose effects run out to |s| = 0.65, and 2% for Couce, whose effects are compact enough that a
+largest-|s| ancestral fraction.  Which fraction is the caller's business -- the pooled
+half-max edge p* of Table S5 (11.2%) for Limdi, whose effects run out to |s| = 0.65, and 2% for
+Couce, whose effects are compact enough that a
 10% cut reaches inside the bulk -- and it is named as a FRACTION, never as a column index.
-``cmn_walkcache.column_for`` then finds it in whatever ladder that cache happens to hold.
+``cmn_walksim.column_for`` then finds it in whatever ladder that cache happens to hold.
 
 SMOOTHING.  Curves are Gaussian-filtered along the step axis for display, with BOTH endpoints
 pinned to their raw values: t = 0 because r = 1 there by construction, and the last step
@@ -47,7 +49,7 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from cmn import cmn_scatter, cmn_walkcache  # noqa: E402
+from cmn import cmn_scatter, cmn_walksim  # noqa: E402
 
 SMOOTH_SIGMA = 1.6
 
@@ -61,7 +63,7 @@ MEASURED_MARKER_AREA = 330.0
 GRID_COLOR = "#EBEBEB"
 GRID_LINEWIDTH = 0.6
 
-# The two band colours of Figure 1's lower row, with the same meaning: the all-pairs r in the
+# The two band colours of Figure 2's lower row, with the same meaning: the all-pairs r in the
 # colour of the points its subset adds, the retained-subset r in the colour of the bulk it
 # covers.  A panel with more than two subsets extends along the same ramp rather than picking
 # new hexes, so the set cannot drift out of gamut relative to itself.
@@ -71,7 +73,7 @@ CURVE_COLORS = (cmn_scatter.EXCLUDED_COLOR, cmn_scatter.RETAINED_COLOR)
 def colors_for(number: int) -> tuple[str, ...]:
     """``number`` curve colours, evenly spaced along ``cmn_scatter``'s own band ramp.
 
-    At two subsets this is exactly ``CURVE_COLORS``, the pair Figure 1 uses, since the ramp is
+    At two subsets this is exactly ``CURVE_COLORS``, the pair Figure 2 uses, since the ramp is
     sampled between the same two positions.  More subsets extend along cmr.freeze rather than
     reaching for new hexes -- and deliberately NOT along the cmr.fall ramp the DFE row uses,
     because the two rows say different things with colour and a shared palette would invite
@@ -105,8 +107,8 @@ def curves(path: str, last_time: int, fractions) -> dict:
     arrays are already reduced to exactly the subsets asked for and in that order.  Nothing
     downstream can pick the wrong one.
     """
-    cache = cmn_walkcache.read(path)
-    columns = [cmn_walkcache.column_for(cache, fraction) for fraction in fractions]
+    cache = cmn_walksim.read_cache(path)
+    columns = [cmn_walksim.column_for(cache, fraction) for fraction in fractions]
     latent = cache["latent"][:, :, columns]
     observed = cache["observed"][:, :, :, columns]
     steps = min(last_time, latent.shape[1] - 1)
@@ -128,7 +130,7 @@ def curves(path: str, last_time: int, fractions) -> dict:
 
 
 def style_axis(axis) -> None:
-    """The spine, tick and offset geometry the autocorrelation panels share with Figure 1."""
+    """The spine, tick and offset geometry the autocorrelation panels share with Figure 2."""
     for spine in ("top", "right"):
         axis.spines[spine].set_visible(False)
     axis.spines["bottom"].set_position(("outward", 10))

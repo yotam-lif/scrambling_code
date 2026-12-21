@@ -1,5 +1,3 @@
-import seaborn as sns
-
 r"""Collapse of the subset DFE-autocorrelation across interaction strength, at two anchor points,
 for the pure p-spin model (top row) and the NK model (bottom row).
 
@@ -7,53 +5,60 @@ A 2x2 figure. Each panel plots the log subset-autocorrelation log rho of the DFE
 connectivity-rescaled step, and overlays a reference line -t/tau_s.
 
   A  p-spin, anchored at the start of the walk (t_0 = 0%),  x = 2(p-1)*t/N,  p in {2, 3, 4}
-     (N=2000 and N=1000 for p=2, N=500 for p=3, N=300 for p=4).
+     (N=2000 and N=1000 for p=2, N=500 for p=3, N=300 for p=4; 10 walks each, 5 for p=4).
   B  p-spin, anchored near the optimum (t_0 = 75%),          x = 2p*t/N.
-  C  NK, t_0 = 0%,   x = t*K/N,  K in {4, 8} at N=2000, {16, 32} at N=1000, 64 at N=500.
+  C  NK, t_0 = 0%,   x = t*K/N,  K in {4, 8} at N=2000, {16, 32} at N=1000, 64 at N=500
+     (10 walks each).
   D  NK, t_0 = 75%,  x = t*K/N.
 
 The connectivity is K for NK and p-1 for the p-spin (the number of other spins coupled to a given
 site in one interaction). In every panel the reference slope is fitted: a through-origin
 least-squares slope a per series (K, or p at a given N) over the plotted window, averaged over series, giving
 tau_s = c N/K (NK) resp. c N/2(p-1), c N/2p (p-spin) with c = 1/a. The expected values are
-c = 3/4 (t_0=0) and 1 (t_0=75%) for NK, and c = 1 for the p-spin. The coefficient c is written at
-the top right of each panel and in the legend entry of the dashed line ("Mean slope = c").
+c = 3/4 (t_0=0) and 1 (t_0=75%) for NK, and c = 1 for the p-spin. The dashed line is this fit,
+and its legend entry gives the fitted tau_s (e.g. "Fit: tau_s = 0.71 x N/K").
 
 Measure
 -------
 For one walk, anchor at step k0 (a fixed fraction of the walk length T) and keep the subset of
 sites still in their anchor state at step k0+t (flipped an even number of times since the anchor).
-rho(t) = corr(dF[k0][subset], dF[k0+t][subset]), rho(0) = 1, averaged over replicates in log space.
+rho(t) = corr(dF[k0][subset], dF[k0+t][subset]), rho(0) = 1, averaged over replicates in log space
+(rho clipped at PEARSON_FLOOR); a step is plotted while at least PEARSON_MIN_REPS walks reach it.
 The correlation is taken on the raw fitness effects dF_i. Using the selection coefficient
 s_i = dF_i / F instead would rescale each step by a constant, which leaves |rho| unchanged but
 flips its sign wherever F < 0 -- and a p-spin walk starts at F ~ -O(sqrt(N)) -- so the raw effects
 are the only choice that keeps the t_0 = 0% anchor meaningful.
 
-Data and cache
---------------
-Built from the stored adaptive walks: data/sim/NK/N_{N}_K_{K}_repeats_*.pkl (which carry the DFE
-at every step, so the NK walks are read, not replayed) and the pure p-spin runs (which carry J and
-the flip sequence, so each walk is replayed through cmn_pspin's incremental updates) --
-data/sim/PSPIN/N{2000,1000}_P2_pure_repeats10.pkl and N500_P3_pure_repeats10.pkl, plus
-data/sim/PSPIN/N300_P4_pure_repeats5/ for p=4, one pickle per replicate because a single N=300 p=4 landscape is ~9 GB and must be streamed alone. The aggregated per-anchor curves are cached in data/sim/cache/figS2_nk_pspin_cache.pkl;
-delete it or pass --refresh to rebuild.
+Simulations and cache
+---------------------
+The walks are ``cmn_sims.nk_walks`` (NK, ``cmn_nk.relax_nk_incremental``) and
+``cmn_sims.pspin_walks`` (pure p-spin, float32): run on the first call and cached in
+cache/shared/ (nk_N<N>_K<K>_reps10_seed20261218.pkl, pspin_N<N>_P<p>_reps<reps>_float32_seed1.pkl;
+``cmn_simcache``), where other figures read them too; later calls load them. Each walk carries
+its DFE at every step, so nothing is replayed here. NK effects are extensive, like the
+p-spin's, and are not rescaled; the correlations do not depend on the scale anyway. The p=3 and
+p=4 landscapes are large (C(N, p) couplings), so those walks run as many at a time as fit in
+half of the memory, and simulating them from scratch is slow. --refresh reruns the walks,
+--workers sets the number of processes.
+
+Output: figs_paper/figS2_nk_pspin_scramble.pdf
 """
 
 import argparse
 import os
-import pickle
 import sys
 
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib as mpl
 from matplotlib.ticker import ScalarFormatter
+import seaborn as sns
 
-# Repo root on path so we can drive the native p-spin DFE updates.
+# Repo root on path so that ``cmn`` imports.
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
-from cmn import cmn_pdf, cmn_pspin
+from cmn import cmn_pdf, cmn_simcache, cmn_sims
 
 cmn_pdf.inline_pdf_colors()   # markers print in colour from Windows
 
@@ -104,31 +109,19 @@ mpl.rcParams.update({
 })
 
 # ───────────────────────────────────── Configuration ─────────────────────────────────────
-# NK: several K, each at its own N; connectivity = K. The stored walks carry their own DFE history.
-NK_N = {4: 2000, 8: 2000, 16: 1000, 32: 1000, 64: 500}     # K -> N of the stored run
+# NK: several K, each at its own N; connectivity = K. The walks carry their own DFE history.
+NK_N = {4: 2000, 8: 2000, 16: 1000, 32: 1000, 64: 500}     # K -> N of the run
 K_VALUES = sorted(NK_N)
-# The N=2000 runs hold 100 walks per file; only the first N_REPEATS are read.
-NK_FILES = {k: f"../data/sim/NK/N_{NK_N[k]}_K_{k}_repeats_{100 if NK_N[k] == 2000 else 10}.pkl"
-            for k in K_VALUES}
 K_COLORS = dict(zip(K_VALUES, sns.color_palette("viridis", len(K_VALUES))))
 
-# Pure p-spin: connectivity = p-1. Each series is one stored (p, N) run; p=2 is shown at two
-# sizes. The stored walks are replayed through cmn_pspin.
+# Pure p-spin: connectivity = p-1. Each series is one (p, N) run; p=2 is shown at two sizes.
 PSPIN_RUNS = [(2, 2000), (2, 1000), (3, 500), (4, 300)]
-# A path is either a single pickle holding a list of walks, or a directory holding one pickle per
-# replicate (p=4, whose ~9 GB landscapes have to be loaded and freed one at a time).
-PSPIN_FILES = {(2, 2000): "../data/sim/PSPIN/N2000_P2_pure_repeats10.pkl",
-               (2, 1000): "../data/sim/PSPIN/N1000_P2_pure_repeats10.pkl",
-               (3, 500): "../data/sim/PSPIN/N500_P3_pure_repeats10.pkl",
-               (4, 300): "../data/sim/PSPIN/N300_P4_pure_repeats5"}
 P_COLORS = dict(zip(PSPIN_RUNS, sns.color_palette("CMRmap", len(PSPIN_RUNS) + 1)))
 
-# Aggregated per-anchor curves, keyed by model, size, connectivity, replicates and anchor set.
-CACHE_PATH = "../data/sim/cache/figS2_nk_pspin_cache.pkl"
 N_REPEATS = 10
-# p=4 was run with fewer replicates than the rest (each landscape is ~9 GB).
+# p=4 is run with fewer replicates than the rest (C(300, 4) ~ 3.3e8 couplings per landscape).
 PSPIN_REPEATS = {2: N_REPEATS, 3: N_REPEATS, 4: 5}
-# Anchors computed and cached (a superset of the two that are plotted), as fractions of the walk
+# Anchors computed (a superset of the two that are plotted), as fractions of the walk
 # length: anchor step k0 = round(frac * T).
 ANCHOR_FRACS = [0.0, 0.25, 0.5, 0.75]
 PEARSON_FLOOR = 1e-3      # clip rho before taking the log
@@ -142,21 +135,18 @@ ANCHOR_IDX = {f: i for i, f in enumerate(ANCHOR_FRACS)}
 # Fixed x-window for both p-spin (top-row) panels, and the forced x-axis 10^n multiplier.
 PSPIN_XMAX = 0.16
 PSPIN_XORDER = -1
-# Same explicit control for the NK (bottom-row) panels, per anchor fraction (their ranges differ).
+# Same explicit control for the NK (bottom-row) panels, set per anchor fraction.
 # The NK reference slope is fitted over this same window.
 NK_XMAX = {0.0: 0.4, 0.75: 0.4}
 NK_XORDER = {0.0: -1, 0.75: -1}
-# Height (axes fraction) of the top edge of the tau_s text at the top right of each panel.
-TAU_TEXT_Y = 0.88
 # The legend entries carry both K (or p) and N, so they are set tighter to stay clear of the curves.
 SERIES_LEGEND_KW = {"fontsize": 13, "handlelength": 1.2, "labelspacing": 0.25, "borderaxespad": 0.2}
 # Forced 10^n y-axis multiplier per panel, so every panel carries an explicit x10^-n on the
-# y-axis: the NK panels span ~[-0.6,0] and the p-spin t_0=75% panel ~[-0.3,0] (order -1), while
-# the p-spin t_0=0 panel only reaches ~-0.2 and reads better as x10^-2.
+# y-axis: order -1 for the NK panels, order -2 for both p-spin panels.
 NK_YORDER = {0.0: -1, 0.75: -1}
 PSPIN_YORDER = {0.0: -2, 0.75: -2}
 
-OUT_PATH = "../figs_paper/figS2_nk_pspin_scramble.pdf"
+OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS2_nk_pspin_scramble.pdf")
 
 
 # ───────────────────────────────────── Autocorrelation ─────────────────────────────────────
@@ -248,142 +238,22 @@ def _anchor_curves(walks):
 
 # ───────────────────────────────────── Walk readers ─────────────────────────────────────
 
-def _nk_walks(k, n_repeats):
-    """(sig_hist, dfe_hist) per stored NK walk. The DFE at every step is stored, not recomputed.
-
-    The DFEs in data/sim/NK/ are intensive (fitness = mean of f_i over loci), unlike the p-spin's
-    extensive ones -- except N_500_K_64_repeats_10.pkl, generated after cmn_nk switched to the
-    extensive convention, whose effects are ~N times larger than its siblings'. A Pearson
-    correlation is invariant to either constant factor, so this figure is unaffected; anything
-    that compares NK effect *sizes* across files is not.
-    """
-    path = NK_FILES[k]
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"{path} not found.")
-    with open(path, "rb") as f:
-        data = pickle.load(f)
-    for entry in data[:n_repeats]:
+def _walk_histories(walks):
+    """(sig_hist, dfe_hist) per walk of cmn_sims (which records the DFE at every step)."""
+    for entry in walks:
         flip_seq = np.asarray(entry["flip_seq"], dtype=int)
-        dfe_hist = np.asarray(entry["dfes"], dtype=float)
-        yield _sigma_history(entry["init_sigma"], flip_seq), dfe_hist
-
-
-def _rep_sort_key(name):
-    """Order per-replicate filenames by their 'rep<k>' index when present, else lexically."""
-    stem = os.path.splitext(name)[0]
-    for part in stem.split("_"):
-        if part.startswith("rep") and part[3:].isdigit():
-            return (0, int(part[3:]))
-    return (1, name)
-
-
-def _pspin_entries(path, n_repeats):
-    """Yield up to n_repeats stored walks, loading lazily to bound memory.
-
-    Two on-disk layouts are supported: a single pickle holding a list of walks, and a directory
-    holding one pickle per replicate (loaded and freed one at a time, so only a single ~9 GB
-    landscape is resident at once).
-    """
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"{path} not found.")
-    if os.path.isdir(path):
-        names = sorted((f for f in os.listdir(path) if f.endswith(".pkl")), key=_rep_sort_key)
-        yielded = 0
-        for name in names:
-            if yielded >= n_repeats:
-                break
-            full = os.path.join(path, name)
-            print(f"    loading {name} ({os.path.getsize(full) / 1024 ** 3:.2f} GB) ...",
-                  flush=True)
-            with open(full, "rb") as f:
-                loaded = pickle.load(f)
-            # The generator writes a list of walks even for a single replicate.
-            for entry in (loaded if isinstance(loaded, list) else [loaded]):
-                if yielded >= n_repeats:
-                    break
-                yield entry
-                yielded += 1
-            del loaded
-    else:
-        print(f"    loading {os.path.basename(path)} "
-              f"({os.path.getsize(path) / 1024 ** 3:.2f} GB) ...", flush=True)
-        with open(path, "rb") as f:
-            data = pickle.load(f)
-        for entry in data[:n_repeats]:
-            yield entry
-        del data
-
-
-def _pspin_walks(run, n_repeats):
-    """(sig_hist, dfe_hist) per stored pure p-spin walk of ``run`` = (p, N), replayed through
-    cmn_pspin.
-
-    Only J and the flip sequence are stored, so each walk is stepped through the native
-    incremental updates, which carry the full DFE along with the configuration.
-    """
-    for entry in _pspin_entries(PSPIN_FILES[run], n_repeats):
-        sigma0 = np.asarray(entry.get("init_sigma", entry.get("init_alpha")), dtype=np.int8)
-        J = entry["J"]
-        flip_seq = np.asarray(entry["flip_seq"], dtype=int)
-        state = cmn_pspin._initialize_relaxation_state(sigma0, J)
-        sig_hist = np.empty((flip_seq.size + 1, sigma0.size), dtype=np.int8)
-        dfe_hist = np.empty((flip_seq.size + 1, sigma0.size), dtype=np.float64)
-        sig_hist[0], dfe_hist[0] = state["sigma"], state["dfe"]
-        for j, site in enumerate(flip_seq, start=1):
-            cmn_pspin._apply_flip(state, J, int(site))
-            sig_hist[j], dfe_hist[j] = state["sigma"], state["dfe"]
-        yield sig_hist, dfe_hist
-        del state, J, entry
-
-
-# ───────────────────────────────────── Cache ─────────────────────────────────────
-
-def _fracs_tag(fracs):
-    """Stable cache-key fragment encoding a list of anchor fractions."""
-    return "-".join(f"{f:g}" for f in fracs)
-
-
-def _cached(cache, key, build, refresh, want):
-    """Cache entries are reused only if built with at least ``want`` replicates."""
-    hit = cache.get(key)
-    if hit is not None and not refresh and hit["n_repeats"] >= want:
-        return hit["value"], False
-    print(f"  computing {key} ...", flush=True)
-    value = build()
-    cache[key] = {"n_repeats": want, "value": value}
-    return value, True
+        yield _sigma_history(entry["init_sigma"], flip_seq), np.asarray(entry["dfes"], float)
 
 
 def load_curves(refresh=False):
-    """{"nk": {K: result}, "pspin": {(p, N): result}}, computed on a cache miss and written back."""
-    cache = {}
-    if os.path.exists(CACHE_PATH) and not refresh:
-        try:
-            with open(CACHE_PATH, "rb") as f:
-                cache = pickle.load(f)
-        except Exception:
-            cache = {}
-
-    tag = _fracs_tag(ANCHOR_FRACS)
+    """{"nk": {K: result}, "pspin": {(p, N): result}}: the per-anchor curves of the walks."""
     curves = {"nk": {}, "pspin": {}}
-    dirty = False
     for k in K_VALUES:
-        curves["nk"][k], built = _cached(
-            cache, f"nk_anchors_N{NK_N[k]}_K{k}_{tag}",
-            lambda k=k: _anchor_curves(_nk_walks(k, N_REPEATS)), refresh, N_REPEATS)
-        dirty |= built
+        walks = cmn_sims.nk_walks(NK_N[k], k, N_REPEATS, refresh=refresh)
+        curves["nk"][k] = _anchor_curves(_walk_histories(walks))
     for p, n in PSPIN_RUNS:
-        reps = PSPIN_REPEATS[p]
-        curves["pspin"][(p, n)], built = _cached(
-            cache, f"pspin_anchors_p{p}_N{n}_{tag}",
-            lambda run=(p, n), reps=reps: _anchor_curves(_pspin_walks(run, reps)), refresh, reps)
-        dirty |= built
-
-    if dirty:
-        os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
-        with open(CACHE_PATH, "wb") as f:
-            pickle.dump(cache, f)
-        print(f"  cache written to {CACHE_PATH}")
+        walks = cmn_sims.pspin_walks(n, p, PSPIN_REPEATS[p], refresh=refresh)
+        curves["pspin"][(p, n)] = _anchor_curves(_walk_histories(walks))
     return curves
 
 
@@ -399,7 +269,7 @@ def _trim_anchor(anchors, anchor_idx):
     return t, a["mean_logv"][:last + 1]
 
 
-def plot_panel(ax, series, a, title, xlabel, tau_text, line_label, xmax, show_ylabel=True,
+def plot_panel(ax, series, a, title, xlabel, line_label, xmax, show_ylabel=True,
                xorder=None, yorder=None, series_legend_kw=None):
     """One panel: log rho vs the rescaled step, plus the -a x reference line, which enters the
     legend as line_label. series_legend_kw overrides the legend's styling (e.g. a smaller font
@@ -413,7 +283,8 @@ def plot_panel(ax, series, a, title, xlabel, tau_text, line_label, xmax, show_yl
 
     xs = np.linspace(0.0, xmax, 40)
     # Drawn after, and pinned above, every series; listed last in the legend.
-    (h,) = ax.plot(xs, -a * xs, color="black", lw=2.0, ls="--", zorder=4, label=line_label)
+    # Long dashes (6 on, 3 off, in units of lw): the default "--" is short enough to read as dotted.
+    (h,) = ax.plot(xs, -a * xs, color="black", lw=2.0, ls=(0, (6, 3)), zorder=4, label=line_label)
     handles.append(h)
 
     ax.set_xlim(0, xmax)
@@ -439,12 +310,9 @@ def plot_panel(ax, series, a, title, xlabel, tau_text, line_label, xmax, show_yl
         ax.set_ylabel(r"$\log\,\rho(t_0, t_0 + t)$")
     ax.set_title(title)
 
-    # Series (K / p) plus mean-slope legend, single column, lower left.
+    # Series (K / p) plus the fitted-tau_s line, single column, lower left.
     ax.legend(handles=handles, frameon=False, loc="lower left", ncol=1,
               **(series_legend_kw or {}))
-    # The explicit tau_s, alone at the top right.
-    ax.text(0.98, TAU_TEXT_Y, tau_text, transform=ax.transAxes,
-            ha="right", va="top", fontsize=mpl.rcParams["legend.fontsize"])
 
 
 # ───────────────────────────────────── Data assembly ─────────────────────────────────────
@@ -509,8 +377,8 @@ def main(refresh=False):
     for ax, label in zip(axes.flat, ("A", "B", "C", "D")):
         apply_axis_style(ax, label)
 
-    # Top row: p-spin. Bottom row: NK. Both draw the series-averaged fitted line; the tau_s
-    # coefficient 1/a is written at the top right and in the line's legend entry.
+    # Top row: p-spin. Bottom row: NK. Both draw the series-averaged fitted line, whose legend
+    # entry gives the fitted tau_s = (1/a) x unit.
     for col, frac in enumerate(PANEL_FRACS):
         title = rf"$t_0={100 * frac:g}\%$"
 
@@ -518,8 +386,8 @@ def main(refresh=False):
         a = _fit_and_log(f"p-spin t_0={100 * frac:g}%", [f"p={p},N={n}" for p, n in PSPIN_RUNS],
                          ps_series, ps_xmax)
         plot_panel(axes[0, col], ps_series, a, title=title,
-                   xlabel=ps_xlabel, tau_text=rf"$\tau_s = {1.0 / a:.2f} \times {ps_unit}$",
-                   line_label=f"Mean slope = {1.0 / a:.2f}",
+                   xlabel=ps_xlabel,
+                   line_label=rf"Fit: $\tau_s = {1.0 / a:.2f} \times {ps_unit}$",
                    xmax=ps_xmax, show_ylabel=(col == 0), xorder=PSPIN_XORDER,
                    yorder=PSPIN_YORDER[frac], series_legend_kw=SERIES_LEGEND_KW)
 
@@ -527,8 +395,8 @@ def main(refresh=False):
         a = _fit_and_log(f"NK t_0={100 * frac:g}%", [f"K={k}" for k in K_VALUES],
                          nk_series, nk_xmax)
         plot_panel(axes[1, col], nk_series, a, title=title,
-                   xlabel=r"$t \times K/N$", tau_text=rf"$\tau_s = {1.0 / a:.2f} \times N/K$",
-                   line_label=f"Mean slope = {1.0 / a:.2f}",
+                   xlabel=r"$t \times K/N$",
+                   line_label=rf"Fit: $\tau_s = {1.0 / a:.2f} \times N/K$",
                    xmax=nk_xmax, show_ylabel=(col == 0), xorder=NK_XORDER[frac],
                    yorder=NK_YORDER[frac], series_legend_kw=SERIES_LEGEND_KW)
 
@@ -537,7 +405,9 @@ def main(refresh=False):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--refresh", action="store_true",
-                        help="Recompute the autocorrelation curves even if cached.")
-    main(refresh=parser.parse_args().refresh)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    cmn_simcache.add_cache_args(parser)
+    args = parser.parse_args()
+    cmn_simcache.set_workers(args.workers)
+    main(refresh=args.refresh)

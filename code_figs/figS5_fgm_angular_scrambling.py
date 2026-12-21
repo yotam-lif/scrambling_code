@@ -7,9 +7,13 @@ Two panels, both simulated here (no stored walks are read):
      rho, (rho - rho_inf) / (1 - rho_inf), takes to reach 1/e, in units of
      tau_pas = 2 R~(0)^2 / (n-1) (eq:constant-R-tau).
   B  The total scrambling time. Unconstrained SSWM walks started at a grid of R~(0);
-     tau_s^sim, defined the same way, in units of tau_as, with
+     tau_s^sim, defined the same way (rho_inf here the mean of the walks' final rho), in units
+     of tau_as, with
      tau_as^-1 = tau_pas^-1 + tau_rs^-1 (eq:total-scrambling-timescale), against R~(0) / R~_c,
      so that the near field (left of the dotted line) and the far field are both on the axis.
+     A cell is drawn only if at least 90% of its walks take a step and rho crosses 1/e.
+
+n = 4, 8, 16, 32 and m = 4000 throughout; 1000 walks per (R~(0), n) in both panels.
 
 Model
 -----
@@ -22,7 +26,7 @@ Unconstrained walk (panel B): SSWM, p_fix = max(Delta, 0), so each step fixes a 
 mutation of the pool with probability proportional to Delta; a mutation may be fixed more than
 once; the walk stops when no mutation of the pool is beneficial.
 
-Shell walk (panel A), after data/sim/gen_data/gen_dat_fgm_constrained.py (FisherConstantRadius):
+Shell walk (panel A):
 each step fixes a mutation that lands in the shell | |r + delta| - R~(0) | <= SHELL_EPS, with
 no selection among those that do. Unlike the unconstrained walk, the steps are fresh draws
 delta ~ N(0, I_n) rather than members of the pool: the pool is only the set of mutations whose
@@ -37,14 +41,16 @@ Since Delta is linear in r, it is a closed function of r(0), r(t) and the pool's
 moments of (delta, |delta|^2/2), so it is evaluated exactly from those rather than by
 re-correlating m effects every step.
 
-The walks are cached in data/sim/cache/; delete the files or pass --refresh to rerun them.
+The walks are run on the first call, in parallel, and cached in <repo root>/cache/
+figS5_fgm_angular_scrambling.pkl (``cmn_simcache``; shell and free walks together); later calls
+load them. --refresh reruns them, --workers sets the number of processes.
+
+Output: figs_paper/figS5_fgm_angular_scrambling.pdf
 """
 
 import argparse
 import os
-import pickle
 import sys
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import matplotlib as mpl
@@ -54,6 +60,7 @@ import seaborn as sns
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
+from cmn import cmn_simcache  # noqa: E402
 try:
     from cmn import cmn_pdf  # noqa: E402
     cmn_pdf.inline_pdf_colors()   # markers print in colour from Windows
@@ -96,12 +103,13 @@ FREE_REPS = 1000
 FREE_SEED = 20261208
 FREE_MIN_MOVING = 0.9  # drop a cell unless this fraction of its walks takes a step at all
 
-_CACHE_DIR = os.path.join(_REPO_ROOT, "data", "sim", "cache")
-SHELL_CACHE = os.path.join(
-    _CACHE_DIR, f"figS5_angular_shell_fresh_m{N_POOL}_w{SHELL_REPS}_eps{SHELL_EPS:g}"
-                f"_seed{SHELL_SEED}.pkl")
-FREE_CACHE = os.path.join(
-    _CACHE_DIR, f"figS5_angular_free_m{N_POOL}_w{FREE_REPS}_seed{FREE_SEED}.pkl")
+SPEC = {"n_values": N_VALUES, "n_pool": N_POOL, "max_steps": MAX_STEPS,
+        "shell_r0": SHELL_R0, "shell_eps": SHELL_EPS, "shell_reps": SHELL_REPS,
+        "shell_batch": SHELL_BATCH, "shell_seed": SHELL_SEED,
+        "shell_window_taus": SHELL_WINDOW_TAUS, "shell_window_pad": SHELL_WINDOW_PAD,
+        "shell_max_recorded": SHELL_MAX_RECORDED, "shell_max_tries": SHELL_MAX_TRIES,
+        "shell_steps": "fresh", "free_r0": FREE_R0, "free_reps": FREE_REPS,
+        "free_seed": FREE_SEED}
 OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS5_fgm_angular_scrambling.pdf")
 
 
@@ -233,62 +241,50 @@ def shell_batch(args):
 
 
 def _run(fn, tasks, chunksize=16):
-    with ProcessPoolExecutor() as pool:
-        return list(pool.map(fn, tasks, chunksize=chunksize))
+    return cmn_simcache.run_parallel(fn, tasks, chunksize=chunksize)
 
 
-def _load(path, refresh, build):
-    if os.path.exists(path) and not refresh:
-        with open(path, "rb") as f:
-            return pickle.load(f)
-    out = build()
-    os.makedirs(_CACHE_DIR, exist_ok=True)
-    with open(path, "wb") as f:
-        pickle.dump(out, f)
-    return out
-
-
-def load_shell(refresh=False):
+def compute_shell():
     """{(R~(0), n): {"times", "rho" (walks x times)}}."""
-    def build():
-        print(f"Simulating {SHELL_REPS} shell walks per (R~(0), n) cell ...", flush=True)
-        keys = [(float(r0), n) for r0 in SHELL_R0 for n in N_VALUES]
-        seeds = np.random.SeedSequence(SHELL_SEED).spawn(len(keys))
-        tasks, spans = [], {}
-        for key, ss in zip(keys, seeds):
-            start = len(tasks)
-            sizes = [SHELL_BATCH] * (SHELL_REPS // SHELL_BATCH)
-            if SHELL_REPS % SHELL_BATCH:
-                sizes.append(SHELL_REPS % SHELL_BATCH)
-            tasks += [(key[1], key[0], size, int(c.generate_state(1)[0]))
-                      for size, c in zip(sizes, ss.spawn(len(sizes)))]
-            spans[key] = (start, len(tasks))
-        # Longest cells first, so the workers stay evenly loaded to the end.
-        order = sorted(range(len(tasks)), key=lambda i: -tau_pas(tasks[i][1], tasks[i][0]))
-        done = _run(shell_batch, [tasks[i] for i in order], chunksize=1)
-        results = [None] * len(tasks)
-        for i, res in zip(order, done):
-            results[i] = res
-        return {key: {"times": shell_horizon(*key)[1], "rho": np.vstack(results[a:b])}
-                for key, (a, b) in spans.items()}
-    return _load(SHELL_CACHE, refresh, build)
+    print(f"Simulating {SHELL_REPS} shell walks per (R~(0), n) cell ...", flush=True)
+    keys = [(float(r0), n) for r0 in SHELL_R0 for n in N_VALUES]
+    seeds = np.random.SeedSequence(SHELL_SEED).spawn(len(keys))
+    tasks, spans = [], {}
+    for key, ss in zip(keys, seeds):
+        start = len(tasks)
+        sizes = [SHELL_BATCH] * (SHELL_REPS // SHELL_BATCH)
+        if SHELL_REPS % SHELL_BATCH:
+            sizes.append(SHELL_REPS % SHELL_BATCH)
+        tasks += [(key[1], key[0], size, int(c.generate_state(1)[0]))
+                  for size, c in zip(sizes, ss.spawn(len(sizes)))]
+        spans[key] = (start, len(tasks))
+    # Longest cells first, so the workers stay evenly loaded to the end.
+    order = sorted(range(len(tasks)), key=lambda i: -tau_pas(tasks[i][1], tasks[i][0]))
+    done = _run(shell_batch, [tasks[i] for i in order], chunksize=1)
+    results = [None] * len(tasks)
+    for i, res in zip(order, done):
+        results[i] = res
+    return {key: {"times": shell_horizon(*key)[1], "rho": np.vstack(results[a:b])}
+            for key, (a, b) in spans.items()}
 
 
-def load_free(refresh=False):
+def compute_free():
     """{(R~(0), n): list of (rho track, final radius)}."""
-    def build():
-        print(f"Simulating {FREE_REPS} free walks per (R~(0), n) cell ...", flush=True)
-        keys = [(float(r0), n) for r0 in FREE_R0 for n in N_VALUES]
-        seeds = np.random.SeedSequence(FREE_SEED).spawn(len(keys))
-        tasks, spans = [], {}
-        for key, ss in zip(keys, seeds):
-            start = len(tasks)
-            tasks += [(key[1], key[0], int(c.generate_state(1)[0]))
-                      for c in ss.spawn(FREE_REPS)]
-            spans[key] = (start, len(tasks))
-        results = _run(free_walk, tasks)
-        return {key: results[a:b] for key, (a, b) in spans.items()}
-    return _load(FREE_CACHE, refresh, build)
+    print(f"Simulating {FREE_REPS} free walks per (R~(0), n) cell ...", flush=True)
+    keys = [(float(r0), n) for r0 in FREE_R0 for n in N_VALUES]
+    seeds = np.random.SeedSequence(FREE_SEED).spawn(len(keys))
+    tasks, spans = [], {}
+    for key, ss in zip(keys, seeds):
+        start = len(tasks)
+        tasks += [(key[1], key[0], int(c.generate_state(1)[0]))
+                  for c in ss.spawn(FREE_REPS)]
+        spans[key] = (start, len(tasks))
+    results = _run(free_walk, tasks)
+    return {key: results[a:b] for key, (a, b) in spans.items()}
+
+
+def simulate(spec):
+    return {"shell": compute_shell(), "free": compute_free()}
 
 
 # ─────────────────────────────────── Panels ───────────────────────────────────
@@ -403,8 +399,8 @@ def plot_total_panel(ax, free):
 
 # ──────────────────────────────────── Main ────────────────────────────────────
 def main(refresh=False):
-    shell = load_shell(refresh)
-    free = load_free(refresh)
+    sims = cmn_simcache.load_or_simulate(__file__, SPEC, simulate, refresh=refresh)
+    shell, free = sims["shell"], sims["free"]
 
     fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.8))
     fig.subplots_adjust(wspace=0.32)
@@ -422,5 +418,7 @@ def main(refresh=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--refresh", action="store_true", help="rerun the simulations")
-    main(parser.parse_args().refresh)
+    cmn_simcache.add_cache_args(parser)
+    args = parser.parse_args()
+    cmn_simcache.set_workers(args.workers)
+    main(args.refresh)

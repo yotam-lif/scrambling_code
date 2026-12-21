@@ -4,15 +4,18 @@ Three panels, all simulated here (no stored walks are read):
 
   A  CV^2 of the radius across replicate walks, against walk progress. Small throughout,
      so a mean-field law for the radius exists at all.
-  B  The radial law itself, tested locally: the mean inward step -<Delta R~> of the walk,
-     binned by the radius it was taken from, in units of the far-field speed sqrt(pi/2)
+  B  The radial law itself, tested locally: the mean inward step -<Delta R~> of free walks
+     started far out, at R~(0) = 1.05 x 100 R~_c, binned by the radius it was taken from, in units of the far-field speed sqrt(pi/2)
      (eq:radial-ode, the dashed line at 1), against R~ / R~_c. Every n leaves the far-field
      line around the crossover radius R~_c = (n-1)/sqrt(2 pi) (eq:radial-critical-scale,
      dotted line).
   C  The radial scrambling time. Walks with the direction to the optimum frozen
      (only the radius moves), started at a grid of R~(0); tau_rs^sim is the time the
      decaying part of rho, (rho - rho_inf) / (1 - rho_inf), takes to reach 1/e, in units of
-     tau_rs = sqrt(2/pi) R~(0) (eq:radial-scrambling-timescale).
+     tau_rs = sqrt(2/pi) R~(0) (eq:radial-scrambling-timescale). Only R~(0) > R~_c is drawn.
+
+n = 4, 8, 16, 32 and m = 4000 throughout; 1000 walks per n in A and in B, 500 per (R~(0), n)
+in C.
 
 Model
 -----
@@ -24,7 +27,7 @@ once; the walk stops when no mutation of the pool is beneficial. In units of sig
 (r~ = r/sigma, delta~ = delta/sigma) the weights only rescale by sigma^2, so sigma enters
 only through the starting radius r~(0) = sqrt(n)/sigma of the free walks.
 
-Frozen-axis walk (panel C), as in data/sim/gen_data/gen_dat_fgm_constrained.py (FisherFrozenAxis).
+Frozen-axis walk (panel C):
 A mutation is carried as the pair (delta_par, |delta_perp|^2),
 delta_par ~ N(0, sigma^2), |delta_perp|^2 ~ sigma^2 chi^2_{n-1}, which is all the effect
 depends on at r = R rhat0: Delta = -R delta_par - |delta|^2 / 2. A fixation moves the radius
@@ -34,15 +37,17 @@ the sample Pearson correlation of the pool's effects at R(0) and R(t) is a close
 R(0), R(t) and the pool's sample moments of (delta_par, |delta|^2/2), so it is evaluated exactly
 rather than by re-correlating m effects every step.
 
-The walks are cached in data/sim/cache/; delete the files or pass --refresh to rerun them.
+The walks are run on the first call, in parallel, and cached in <repo root>/cache/
+figS4_fgm_radial_scrambling.pkl (``cmn_simcache``; free, far and frozen walks together); later
+calls load them. --refresh reruns them, --workers sets the number of processes.
+
+Output: figs_paper/figS4_fgm_radial_scrambling.pdf
 """
 
 import argparse
 import os
-import pickle
 import sys
 import warnings
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import matplotlib as mpl
@@ -53,6 +58,7 @@ from scipy.ndimage import gaussian_filter1d
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
+from cmn import cmn_simcache  # noqa: E402
 try:
     from cmn import cmn_pdf  # noqa: E402
     cmn_pdf.inline_pdf_colors()   # markers print in colour from Windows
@@ -95,13 +101,10 @@ WINDOW_TAUS = 5.0      # record ~5 tau_rs: the walk has stalled well before, so 
 WINDOW_PAD = 20        # fifth of the window is its floor
 FLOOR_TAIL = 0.2
 
-_CACHE_DIR = os.path.join(_REPO_ROOT, "data", "sim", "cache")
-FREE_CACHE = os.path.join(
-    _CACHE_DIR, f"figS4_radial_free_m{N_POOL}_w{FREE_WALKS}_sig{SIGMA}_seed{FREE_SEED}.pkl")
-FAR_CACHE = os.path.join(
-    _CACHE_DIR, f"figS4_radial_far_m{N_POOL}_w{FREE_WALKS}_x{FAR_START:g}_seed{FAR_SEED}.pkl")
-FROZEN_CACHE = os.path.join(
-    _CACHE_DIR, f"figS4_radial_frozen_m{N_POOL}_w{FROZEN_REPS}_seed{FROZEN_SEED}.pkl")
+SPEC = {"n_values": N_VALUES, "sigma": SIGMA, "n_pool": N_POOL, "max_steps": MAX_STEPS,
+        "free_walks": FREE_WALKS, "free_seed": FREE_SEED, "far_start": FAR_START,
+        "far_seed": FAR_SEED, "frozen_r0": FROZEN_R0, "frozen_reps": FROZEN_REPS,
+        "frozen_seed": FROZEN_SEED}
 OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS4_fgm_radial_scrambling.pdf")
 
 N_PERCENT_POINTS = 100     # panel A progress grid
@@ -180,8 +183,7 @@ def frozen_walk(args):
             break
         R = float(np.sqrt((R + par[k]) ** 2 + perp_sq[k]))
         radius.append(R)
-        # A fixed mutation is spent: its reverse takes its place in the pool, as in
-        # gen_dat_fgm_constrained.py. On a pinned axis a re-fixation is not penalised by
+        # A fixed mutation is spent: its reverse takes its place in the pool. On a pinned axis a re-fixation is not penalised by
         # its tangential part as it is in the free walk, so without the flip the walk
         # converges onto one mutation's neutral radius in endless ever-smaller steps.
         par[k] = -par[k]
@@ -191,17 +193,12 @@ def frozen_walk(args):
 
 
 def _run(fn, tasks):
-    with ProcessPoolExecutor() as pool:
-        return list(pool.map(fn, tasks, chunksize=16))
+    return cmn_simcache.run_parallel(fn, tasks, chunksize=16)
 
 
-def load_free(refresh=False, far=False):
+def compute_free(far=False):
     """{n: list of radius tracks}. far=False: from R~(0) = sqrt(n)/sigma (panel A);
     far=True: from R~(0) = FAR_START R~_c (panel B)."""
-    path = FAR_CACHE if far else FREE_CACHE
-    if os.path.exists(path) and not refresh:
-        with open(path, "rb") as f:
-            return pickle.load(f)
     start = (lambda n: FAR_START * r_crit(n)) if far else (lambda n: np.sqrt(n) / SIGMA)
     print(f"Simulating {FREE_WALKS} free walks per n from "
           f"{'R~(0) = %g R~_c' % FAR_START if far else 'R~(0) = sqrt(n)/sigma'} "
@@ -214,17 +211,11 @@ def load_free(refresh=False, far=False):
         steps = [len(x) - 1 for x in out[n]]
         print(f"  n={n}: {min(steps)}-{max(steps)} steps (mean {np.mean(steps):.1f}), "
               f"final R~ {np.mean([x[-1] for x in out[n]]):.2f}", flush=True)
-    os.makedirs(_CACHE_DIR, exist_ok=True)
-    with open(path, "wb") as f:
-        pickle.dump(out, f)
     return out
 
 
-def load_frozen(refresh=False):
+def compute_frozen():
     """{(R~(0), n): list of (radius track, pool moments)}."""
-    if os.path.exists(FROZEN_CACHE) and not refresh:
-        with open(FROZEN_CACHE, "rb") as f:
-            return pickle.load(f)
     print(f"Simulating {FROZEN_REPS} frozen-axis walks per (R~(0), n) cell ...", flush=True)
     keys = [(float(r0), n) for r0 in FROZEN_R0 for n in N_VALUES]
     seeds = np.random.SeedSequence(FROZEN_SEED).spawn(len(keys))
@@ -235,11 +226,11 @@ def load_frozen(refresh=False):
                   for c in ss.spawn(FROZEN_REPS)]
         spans[key] = (start, len(tasks))
     results = _run(frozen_walk, tasks)
-    out = {key: results[a:b] for key, (a, b) in spans.items()}
-    os.makedirs(_CACHE_DIR, exist_ok=True)
-    with open(FROZEN_CACHE, "wb") as f:
-        pickle.dump(out, f)
-    return out
+    return {key: results[a:b] for key, (a, b) in spans.items()}
+
+
+def simulate(spec):
+    return {"free": compute_free(), "far": compute_free(far=True), "frozen": compute_frozen()}
 
 
 # ──────────────────────────────────── Theory ────────────────────────────────────
@@ -371,9 +362,8 @@ def plot_timescale_panel(ax, frozen, n_boot=200):
 
 # ──────────────────────────────────── Main ────────────────────────────────────
 def main(refresh=False):
-    free = load_free(refresh)
-    far = load_free(refresh, far=True)
-    frozen = load_frozen(refresh)
+    sims = cmn_simcache.load_or_simulate(__file__, SPEC, simulate, refresh=refresh)
+    free, far, frozen = sims["free"], sims["far"], sims["frozen"]
 
     fig, axes = plt.subplots(1, 3, figsize=(18.0, 4.8))
     fig.subplots_adjust(wspace=0.32)
@@ -393,5 +383,7 @@ def main(refresh=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--refresh", action="store_true", help="rerun the simulations")
-    main(parser.parse_args().refresh)
+    cmn_simcache.add_cache_args(parser)
+    args = parser.parse_args()
+    cmn_simcache.set_workers(args.workers)
+    main(args.refresh)

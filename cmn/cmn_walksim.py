@@ -55,7 +55,7 @@ THE TWO KNOBS
           these caches at ``time=None``, each walk at its own last step.
 
     Kept per-dataset rather than harmonised: the tables and Figure 4 already read the two
-    conventions correctly through ``cmn_walkcache``, and the difference is a deliberate,
+    conventions correctly through ``ladder``, and the difference is a deliberate,
     documented one.
 
 
@@ -78,15 +78,51 @@ SUBSETS
 -------
 ``TAIL_EXCLUSIONS`` are fractions of the library dropped from the ancestral side, ranked on
 |s| and dropping the LARGEST -- ``EXCLUSION_MODE = "magnitude"``, the rule ``cmn_scatter``
-applies in Figure 1.  One ladder is written for every cache, a superset of what TableS1
+applies in fig2 row 2 and figs S8-S11.  One ladder is written for every cache, a superset of what TableS1
 (100/95/90), TableS2 (100/98/95/90) and Figure 4 (100 + one cut) each read, so a transition
 has exactly one cache and consumers select rungs by VALUE through
-``cmn_walkcache.column_for``, never by column index.
+``column_for``, never by column index.
+
+
+WRITING A CACHE
+---------------
+``load_or_run`` simulates one transition (``run``: the replicates in parallel through
+``cmn_simcache.run_parallel``) and saves it as ``.npz`` in ``WALK_DIR`` =
+``cache/shared/fgm_ht``; it reuses a file only if its whole metadata block matches.
+To build a set ahead of time: ``[load_or_run(t) for t in select("dataset=limdi")]``.
+
+
+READING A CACHE
+---------------
+The same file also reads the caches back, so the writer and its readers cannot disagree on
+the layout.  Tables S1 and S2 call the readers below directly; Figure 4 and figure S13 go
+through ``find_cache`` and ``cmn_walkpanel.curves`` (which uses ``read_cache`` and
+``column_for``), and Table S4 uses ``find_cache`` only:
+
+    find_cache     the single cache of a transition (simulated first if there is none)
+    read_cache     load one cache: latent_correlations (the model's own effects, no
+                   measurement error), observed_correlations (the same walks re-measured
+                   with rank-matched published errors) and walk_lengths
+    ladder         median latent and noisy autocorrelation per retained subset
+    require_mode   refuse a cache simulated under another exclusion rule
+    column_for     the column of one exclusion fraction, looked up by value
+
+Caches written here hold ``(walks, steps, cuts)``; the pre-merge Limdi caches carried a
+leading single-model axis, ``(models, walks, steps, cuts)``.  ``read_cache`` drops that axis
+if present so both give the same shape, and checks the axis count instead of assuming it:
+indexing ``[:, 0]`` on the 4-D array silently selects walk 0 rather than model 0.
+
+``ladder(time=None)`` reads each walk at its OWN last step, the plateau every walk reached
+and the only summary that uses all of them under ``termination="nan"``.  Use a fixed time when
+the transition has a known substitution count small enough to be inside the walk, and the
+plateau when it does not -- an LTEE clone at 50K carries of order a thousand mutations, and
+no SSWM walk reaches that.
 
 
 PARAMETERS
 ----------
-Every model comes from ``data/fig3_fgm_fits.json``, the same file Figure 4's top row draws its
+Every model comes from ``cache/shared/fgm_fits.json`` (``FIT_JSON``; made by ``ensure_fits``
+when missing), the same file Figure 4's top row draws its
 DFE curves from, at ``heavy_tailed_integer_n.fit``.  The pre-merge caches were built from two
 other fit files holding independent runs of the same multistart search; they agreed on the
 integer dimension in every case and differed by about 1% in r and sigma, which moved the
@@ -96,10 +132,12 @@ drift apart.
 
 from __future__ import annotations
 
+import glob
 import hashlib
 import json
 import os
 import sys
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
@@ -108,11 +146,14 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from cmn import cmn_exper  # noqa: E402
+from cmn import cmn_exper, cmn_simcache  # noqa: E402
 
-DATA_DIR = os.path.join(_REPO_ROOT, "data")
-WALK_DIR = os.path.join(DATA_DIR, "sim", "FGM_HT")
-FIT_JSON = os.path.join(DATA_DIR, "fig3_fgm_fits.json")
+# The walk caches are simulations, so they live with the other shared ones in <repo>/cache.
+WALK_DIR = os.path.join(cmn_simcache.SHARED_DIR, "fgm_ht")
+# The FGM fits of the ancestral DFEs, made by fig4 (``load_or_fit``) and read here, by fig4
+# and by Table S4. A local result like the simulations, so it lives in the shared cache;
+# ``ensure_fits`` makes it when it is missing.
+FIT_JSON = os.path.join(cmn_simcache.SHARED_DIR, "fgm_fits.json")
 
 # Bumped when the arrays or their meaning change, so a stale cache cannot be read as current.
 # 4 is the first version written by the merged engine.
@@ -120,7 +161,7 @@ CACHE_VERSION = 4
 
 # 0.112 is the pooled half-max edge p* of the ten retained Limdi lineages (Table S5, row
 # ``pooled``), the Limdi cut of Figures 2 and 4; 0.03 is the Couce cut of Figure 2.  Figure 4
-# reads p* from Table S5 and ``cmn_walkcache.column_for`` fails if this ladder no longer holds it.
+# reads p* from Table S5 and ``column_for`` fails if this ladder no longer holds it.
 TAIL_EXCLUSIONS = (0.00, 0.02, 0.03, 0.05, 0.10, 0.112)
 EXCLUSION_MODE = "magnitude"
 
@@ -158,6 +199,27 @@ class ModelConfig:
                 "sigma": self.sigma, "mu": self.mu}
 
 
+def ensure_fits(fit_json: str = FIT_JSON) -> str:
+    """The path of the FGM fit file, fitting the ancestral DFEs first if it is missing.
+
+    The fits are made by ``code_figs/fig4_autocorrelation.py`` (``load_or_fit``), which writes
+    them to ``FIT_JSON``; a missing file is made by running that fit, without drawing fig4.
+    """
+    if os.path.exists(fit_json):
+        return fit_json
+    if os.path.abspath(fit_json) != os.path.abspath(FIT_JSON):
+        raise FileNotFoundError(fit_json)
+    print(f"No FGM fits at {os.path.relpath(fit_json, _REPO_ROOT)}; fitting them "
+          "(code_figs/fig4_autocorrelation.py).", flush=True)
+    import importlib.util
+    path = os.path.join(_REPO_ROOT, "code_figs", "fig4_autocorrelation.py")
+    spec = importlib.util.spec_from_file_location("fig4_autocorrelation", path)
+    fig4 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fig4)
+    fig4.load_or_fit(refit=False)
+    return fit_json
+
+
 def load_model(fit_key: str, fit_json: str = FIT_JSON) -> ModelConfig:
     """The heavy-tailed integer-n MLE stored under ``fit_key``.
 
@@ -165,7 +227,7 @@ def load_model(fit_key: str, fit_json: str = FIT_JSON) -> ModelConfig:
     dimensions, so the reported fit is the better of the two integer neighbours with the
     remaining parameters re-maximised there, and that is the point the walk must start from.
     """
-    with open(fit_json, encoding="utf-8") as handle:
+    with open(ensure_fits(fit_json), encoding="utf-8") as handle:
         entries = json.load(handle).get("datasets", {})
     if fit_key not in entries:
         raise RuntimeError(f"{os.path.relpath(fit_json, _REPO_ROOT)} has no fit {fit_key!r}; "
@@ -383,16 +445,143 @@ def cache_glob(transition: Transition) -> str:
 
     Figures and tables should not have to know how many genes matched or how many walks were
     run -- both change when the upstream release or the replicate count does -- so they glob
-    on the transition alone and ``cmn_walkcache.locate`` refuses an ambiguous match.
+    on the transition alone and ``locate`` refuses an ambiguous match.
     """
     return (f"walk_{transition.dataset}_{safe_label(transition.ancestor)}_to_"
             f"{safe_label(transition.evolved)}_w*_e*_m*.npz")
 
 
 def find_cache(transition: Transition, directory: str = WALK_DIR) -> str:
-    """The single cache on disk for one transition; ambiguity or absence is an error."""
-    from cmn import cmn_walkcache
-    return cmn_walkcache.locate(directory, cache_glob(transition))
+    """The single cache on disk for one transition; ambiguity is an error. A transition with
+    no cache is simulated first, with the default settings of ``load_or_run``."""
+    try:
+        return locate(directory, cache_glob(transition))
+    except FileNotFoundError:
+        print(f"No walk cache for {transition.key}; simulating it.", flush=True)
+        return load_or_run(transition, directory=directory)[0]
+
+# ──────────────────────────────── Reading a cache ─────────────────────────────────
+def locate(directory: str, pattern: str) -> str:
+    """The single cache in ``directory`` matching ``pattern``; ambiguity is an error.
+
+    Cache stems embed the matched-probe count, which differs per transition and is not
+    worth recomputing at the call site, so callers glob over it.  Two matches means two
+    runs of the same transition are on disk and picking either silently would be wrong.
+    """
+    matches = sorted(glob.glob(os.path.join(directory, pattern)))
+    if not matches:
+        raise FileNotFoundError(f"no walk cache matches {pattern!r} in {directory}")
+    if len(matches) > 1:
+        listed = "\n  ".join(os.path.basename(match) for match in matches)
+        raise RuntimeError(f"{pattern!r} matches {len(matches)} caches:\n  {listed}")
+    return matches[0]
+
+
+def read_cache(path: str) -> dict[str, object]:
+    """Load one cache, dropping a single-model leading axis if there is one."""
+    with np.load(path, allow_pickle=False) as cached:
+        latent = np.asarray(cached["latent_correlations"], dtype=float)
+        observed = np.asarray(cached["observed_correlations"], dtype=float)
+        lengths = np.asarray(cached["walk_lengths"])
+        metadata = json.loads(str(cached["metadata"].item()))
+    if latent.ndim == 4:
+        if latent.shape[0] != 1:
+            raise RuntimeError(
+                f"{os.path.basename(path)} holds {latent.shape[0]} models; expected one")
+        latent, observed, lengths = latent[0], observed[0], lengths[0]
+    if latent.ndim != 3 or observed.ndim != 4:
+        raise RuntimeError(f"{os.path.basename(path)} has unexpected array ranks")
+    if not np.allclose(latent[:, 0, :], 1.0, atol=1.0e-9):
+        raise RuntimeError(f"{os.path.basename(path)}: t=0 latent correlations are not 1")
+    return {"latent": latent, "observed": observed, "walk_lengths": lengths,
+            "metadata": metadata, "path": path}
+
+
+def ladder(cache: dict[str, object], time: int | None, exclusions=None) -> dict[str, object]:
+    """Median latent and noisy autocorrelation per retained subset.
+
+    ``time`` is a step index, or ``None`` to read each walk at its own terminal step.
+    The latent median is over walks; the noisy median is over walks x noise replicates
+    pooled, which is what Figure 4 plots.
+
+    ``exclusions`` reduces the result to those fractions, in that order, looked up by value
+    through ``column_for``.  A cache carries one ladder wide enough for every consumer and no
+    two consumers want the same rungs, so a caller states the fractions it reports rather than
+    trusting that the cache happens to be ordered the way its own table is.
+    """
+    latent, observed = cache["latent"], cache["observed"]
+    lengths = np.asarray(cache["walk_lengths"], dtype=int)
+    columns = (slice(None) if exclusions is None
+               else [column_for(cache, fraction) for fraction in exclusions])
+    if time is None:
+        rows = np.arange(latent.shape[0])
+        latent_values = latent[rows, lengths, :]
+        observed_values = observed[rows, :, lengths, :]
+    else:
+        if not 0 <= time < latent.shape[1]:
+            raise ValueError(
+                f"t={time} is outside the {latent.shape[1] - 1}-step cache "
+                f"{os.path.basename(cache['path'])}")
+        latent_values = latent[:, time, :]
+        observed_values = observed[:, :, time, :]
+    observed_values = observed_values.reshape(-1, observed_values.shape[-1])
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", category=RuntimeWarning)
+        return {
+            "time": time,
+            "walks": int(np.isfinite(latent_values[:, 0]).sum()),
+            "total_walks": int(latent.shape[0]),
+            "retained_fractions": (list(cache["metadata"]["retained_fractions"])
+                                   if exclusions is None
+                                   else [1.0 - float(f) for f in exclusions]),
+            "exclusion_mode": cache["metadata"]["exclusion_mode"],
+            "latent": np.nanmedian(latent_values, axis=0)[columns],
+            "noisy": np.nanmedian(observed_values, axis=0)[columns],
+            "walk_length_median": float(np.median(lengths)),
+        }
+
+
+def require_mode(cache: dict[str, object], mode: str, exclusions) -> None:
+    """Fail unless the cache was simulated under the caller's rule and covers its rungs.
+
+    A curve and the measured number printed beside it must mean the same thing.  The
+    signed rule (drop the most deleterious fraction) and the magnitude rule (drop the
+    largest ``|s|`` fraction) give very different ladders on the same data, and nothing
+    downstream can tell which a cache holds except this field.
+    """
+    metadata = cache["metadata"]
+    stored_mode = metadata.get("exclusion_mode")
+    if stored_mode != mode:
+        raise RuntimeError(
+            f"{os.path.basename(cache['path'])} was simulated with exclusion_mode="
+            f"{stored_mode!r}, not {mode!r}; regenerate it")
+    stored = [float(value) for value in metadata["tail_exclusions"]]
+    missing = [value for value in (float(v) for v in exclusions)
+               if not any(abs(value - held) <= 1.0e-12 for held in stored)]
+    if missing:
+        raise RuntimeError(
+            f"{os.path.basename(cache['path'])} holds exclusions {stored}, which do not "
+            f"cover {missing}; regenerate it")
+
+
+def column_for(cache: dict[str, object], fraction: float) -> int:
+    """The column index holding one exclusion fraction, looked up BY VALUE.
+
+    Caches carry one ladder wide enough for every consumer, and consumers want different
+    rungs of it -- TableS1 reads 100/95/90, TableS2 100/98/95/90, Figure 4 the full library
+    plus a single cut that is p* (Table S5, 11.2%) for Limdi and 2% for Couce.  Selecting a rung by its column
+    number is the one mistake in this pipeline that produces a plausible wrong answer instead
+    of an error: an index copied from one cache to another silently draws a different subset
+    under the old label.  So callers name the fraction and this finds it.
+    """
+    stored = [float(value) for value in cache["metadata"]["tail_exclusions"]]
+    for column, value in enumerate(stored):
+        if abs(value - float(fraction)) <= 1.0e-12:
+            return column
+    raise RuntimeError(
+        f"{os.path.basename(cache['path'])} has no {float(fraction):.0%} cut; "
+        f"it holds {stored}")
+
 
 # ──────────────────────────────── FGM primitives ──────────────────────────────────
 def draw_mutations(rng: np.random.Generator, number: int, model: ModelConfig) -> np.ndarray:
@@ -670,6 +859,12 @@ def build_metadata(transition, model, profile, *, replicates, noise_replicates,
     }
 
 
+def _replicate_task(task):
+    """``simulate_replicate`` for one task tuple, as a worker of ``run``."""
+    model, profile, biological_seed, observation_seed, options = task
+    return simulate_replicate(model, profile, biological_seed, observation_seed, **options)
+
+
 def run(transition, model, profile, *, replicates=DEFAULT_REPLICATES,
         noise_replicates=DEFAULT_NOISE_REPLICATES, max_walk_steps=DEFAULT_MAX_WALK_STEPS,
         error_scale=DEFAULT_ERROR_SCALE, exclusions=TAIL_EXCLUSIONS, mode=EXCLUSION_MODE,
@@ -685,16 +880,17 @@ def run(transition, model, profile, *, replicates=DEFAULT_REPLICATES,
         print(f"  {replicates} walks x {noise_replicates} observations, "
               f"N={profile.number}, n={model.n}, probes={transition.probe_rule}, "
               f"termination={transition.termination}", flush=True)
-    for replicate, (biological_seed, observation_seed) in enumerate(
-            seed_pairs(transition, replicates)):
-        latent[replicate], observed[replicate], length, radius = simulate_replicate(
-            model, profile, biological_seed, observation_seed,
-            probe_rule=transition.probe_rule, termination=transition.termination,
-            exclusions=exclusions, mode=mode, noise_replicates=noise_replicates,
-            error_scale=error_scale, max_walk_steps=max_walk_steps)
+    # Every replicate has its own seeds, so running them in parallel changes nothing.
+    options = dict(probe_rule=transition.probe_rule, termination=transition.termination,
+                   exclusions=exclusions, mode=mode, noise_replicates=noise_replicates,
+                   error_scale=error_scale, max_walk_steps=max_walk_steps)
+    tasks = [(model, profile, biological_seed, observation_seed, options)
+             for biological_seed, observation_seed in seed_pairs(transition, replicates)]
+    results = cmn_simcache.run_parallel(_replicate_task, tasks, chunksize=10,
+                                        label=transition.key if progress else "")
+    for replicate, (lat, obs, length, radius) in enumerate(results):
+        latent[replicate], observed[replicate] = lat, obs
         walk_lengths[replicate], endpoint_radii[replicate] = length, radius
-        if progress and ((replicate + 1) % 100 == 0 or replicate + 1 == replicates):
-            print(f"    {replicate + 1}/{replicates}", flush=True)
     return {"latent_correlations": latent, "observed_correlations": observed,
             "walk_lengths": walk_lengths, "endpoint_radii": endpoint_radii}
 

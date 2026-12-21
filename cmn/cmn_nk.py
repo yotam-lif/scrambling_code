@@ -1,3 +1,16 @@
+r"""The NK fitness landscape (Kauffman) and SSWM adaptive walks on it.
+
+``NK(N, K)`` is a ring of N loci with states -1/+1; the contribution f_i of locus i depends
+on the states of i and of its K right neighbours (circular), and each f_i(pattern) is a
+Gaussian draw made lazily, the first time the pattern is queried (global ``np.random``).
+Fitness is EXTENSIVE: the sum of the f_i, with no 1/N, the same scale as ``cmn_pspin``.
+
+Main entry points: ``compute_dfe`` (the N single-flip effects), ``relax_nk`` (SSWM walk,
+full DFE recomputed each step) and
+``relax_nk_incremental`` (the same walk with local DFE updates; used by ``cmn_sims.nk_walk``).
+Both walks return ``(flip_hist, dfes)``.
+"""
+
 import numpy as np
 from collections import defaultdict
 
@@ -68,9 +81,8 @@ class NK:
         models live on the same scale and can be compared directly.
 
         NOTE: this previously returned the *mean* (fit_sum / N), an intensive
-        quantity ~N times smaller. Any dataset pickled under that older convention
-        (e.g. the existing files in data/sim/NK/) stores intensive effects and must be
-        multiplied by N before being compared with the p-spin.
+        quantity ~N times smaller. The figures simulate extensive NK walks with
+        ``cmn_sims.nk_walks``.
 
         Parameters
         ----------
@@ -191,19 +203,21 @@ def sswm_choice(bdfe, b_ind):
 
 def relax_nk(sigma_init, nk):
     """
-    Relax a given configuration using the NK model.
+    Relax a given configuration using the NK model (SSWM walk until no flip is beneficial).
 
     Parameters
     ----------
     sigma_init : numpy.ndarray
-        Initial array of locus states, typically -1 or +1.
+        Initial array of locus states, typically -1 or +1 (not modified).
     nk : NK
         An instance of the NK model.
 
     Returns
     -------
-    numpy.ndarray
-        The relaxed configuration.
+    flip_hist : list of int
+        The flipped sites, in order.
+    dfes : list of numpy.ndarray(numpy.float32)
+        The DFE before each flip and at the end (len(flip_hist) + 1 entries).
     """
     sigma = np.copy(sigma_init)
     dfe = compute_dfe(sigma, nk)
@@ -218,6 +232,63 @@ def relax_nk(sigma_init, nk):
         dfe = compute_dfe(sigma, nk)
         dfes.append(dfe)
         rank = compute_rank(dfe)
+    return flip_hist, dfes
+
+
+def relax_nk_incremental(sigma_init, nk):
+    """
+    The SSWM walk of :func:`relax_nk`, with the DFE updated incrementally.
+
+    ``relax_nk`` recomputes the whole-genome fitness for every flip at every step, about
+    N^2 (K+1) operations a step. Here the contributions f_j are kept, and flipping site i
+    changes only the f_j of its K+1 dependents, so
+
+        dfe_i = sum_{j in dependents(i)} [f_j(sigma with i flipped) - f_j(sigma)];
+
+    after a flip of site k only the dfe_i whose dependents overlap those of k, the 2K+1
+    sites around k, are recomputed. The flips are drawn with :func:`sswm_choice` (global
+    ``np.random``), as in ``relax_nk``, and the return value has the same layout.
+
+    The DFE is the same function of the landscape as in ``relax_nk``, but the landscape
+    draws each f_j(pattern) lazily, when first queried, and the two functions query the
+    patterns in a different order. With the same seed they therefore walk on different,
+    equally distributed realizations of the landscape, not on the same one.
+
+    Returns
+    -------
+    flip_hist : list of int
+    dfes : list of numpy.ndarray(numpy.float32), the DFE before each flip and at the end
+    """
+    N = nk.N
+    sigma = np.array(sigma_init, copy=True)
+    neighbors = [np.asarray(nb) for nb in nk.neighbor_indices]   # loci f_j depends on
+    dependents = [np.asarray(dep) for dep in nk.dependents]      # f_j that depend on locus i
+
+    def f(j):
+        return float(nk.fis[j][tuple(int(x) for x in sigma[neighbors[j]])])
+
+    current = np.array([f(j) for j in range(N)])
+
+    def site_effect(i):
+        sigma[i] = -sigma[i]
+        flipped = sum(f(j) for j in dependents[i])
+        sigma[i] = -sigma[i]
+        return flipped - current[dependents[i]].sum()
+
+    dfe = np.array([site_effect(i) for i in range(N)])
+    flip_hist, dfes = [], [dfe.astype(np.float32)]
+    while np.any(dfe > 0):
+        bdfe, b_ind = compute_bdfe(dfe)
+        k = int(sswm_choice(bdfe, b_ind))
+        flip_hist.append(k)
+        sigma[k] = -sigma[k]
+        for j in dependents[k]:
+            current[j] = f(j)
+        # dfe_i changes iff some f_j with j in dependents(k) depends on i
+        affected = np.unique(np.concatenate([neighbors[j] for j in dependents[k]]))
+        for i in affected:
+            dfe[i] = site_effect(i)
+        dfes.append(dfe.astype(np.float32))
     return flip_hist, dfes
 
 def propagate_forward(dfe1, dfe2):

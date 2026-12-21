@@ -19,6 +19,8 @@ Row 1 (A-C)  Couce Ara+2, generation 0K -> 2K.
        land in the evolved background (magenta), against the evolved full DFE (line).
     C  Backward: the evolved clone's beneficial DFE (magenta) and where those same
        knockouts sat in the ancestor (grey), against the ancestor's full DFE (line).
+    In B and C "beneficial" is s > 0 (``cmn_plots.create_overlapping_dfes``), not A's
+    s > 0.015 cut.
 
 Row 2 (D-F)  Paired-effect scatters with nested ancestor-defined tail exclusions.
 
@@ -38,8 +40,9 @@ Row 2 (D-F)  Paired-effect scatters with nested ancestor-defined tail exclusions
     Each reports Pearson r over every pair (r_All) and again over the pairs whose x effect
     is smallest in ABSOLUTE value (r_Bulk) -- one partition per panel.  D and E drop the
     largest p* of |s|, the half-max edge of -dr/dp of the pooled r(p) over the ten retained
-    Limdi lineages, read from Table S5 (``data/exper/TableS5_limdi_half_max.csv``, row
-    ``pooled``, column ``p_star``; run ``code_figs/TableS5_limdi_half_max.py`` first).
+    Limdi lineages, read from Table S5 (``data/TableS5_limdi_half_max.csv``, row
+    ``pooled``, column ``p_star``; the CSV is committed, and the script that made it is not
+    in this repo).
     One panel-wide cut rather than Ara+2's own edge, so D is cut at the same fraction as the
     transition it calibrates and neither rests on one lineage's noisier edge.  F drops the
     largest 3%:
@@ -52,17 +55,20 @@ Row 2 (D-F)  Paired-effect scatters with nested ancestor-defined tail exclusions
 
 Data conventions
 ----------------
-Couce genes are matched on allele name after dropping duplicate fitted values and keeping
+Couce segments are matched on allele name (``alle``) after dropping duplicate fitted values and keeping
 abundance > 1, as in the published panel.  Limdi genes are matched on metadata row index --
 the shared gene identity across the Limdi matrices; see the block comment in
 ``cmn/cmn_exper.py`` for why the labelled CSV must not be used for this.
 
-Nothing is cut from any statistic.  Row 1 shows the full measured range.  Row 2 runs from
+Nothing is cut from any statistic.  B and C are drawn in a +-XLIM (0.06) window; their
+histograms are built on the unclipped data, so only the drawing is windowed.  Row 2 runs from
 ``SCATTER_FLOOR`` up to the top of each panel's own data envelope, with x and y sharing those
 limits so the identity line is the panel diagonal; F borrows E's, so the two evolved panels
 read on one scale.  Points below the floor are hidden only.
 
 Run from anywhere:  python code_figs/fig2_scrambling_exper_res.py
+Inputs:             data/data_couce/ (0K, 2K), data/data_limdi/ (REL607, Ara+2),
+                    data/TableS5_limdi_half_max.csv
 Output:             figs_paper/fig2_scrambling_exper_res.pdf
 """
 
@@ -143,7 +149,7 @@ def load_couce_pair(ancestor="0K", evolved="2K"):
 
 # ───────────────────────────────────  Histograms  ─────────────────────────────────
 def couce_histogram(threshold):
-    """Row 1: fig1's hand-set count thresholds, applied to the unclipped data."""
+    """Row 1: a hand-set per-curve count threshold, applied to the unclipped data."""
     def histogram(data, final_bins):
         return thresholded_histogram(data, threshold, final_bins)
     return histogram
@@ -180,7 +186,7 @@ def main():
     axes[0, 0].set_position([fate_position.x0 - extra_width, fate_position.y0,
                              fate_position.width + extra_width, fate_position.height])
 
-    # Row 1: Couce, fig1's hand-set per-curve histogram thresholds.
+    # Row 1: Couce, hand-set per-curve histogram thresholds.
     couce_histograms = {
         "forward_subset": couce_histogram(3), "forward_anchor": couce_histogram(3),
         "forward_backdrop": couce_histogram(6), "backward_subset": couce_histogram(2),

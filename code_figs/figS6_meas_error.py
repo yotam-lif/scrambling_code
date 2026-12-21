@@ -2,8 +2,8 @@ r"""Figure S6: measurement error of the three ancestral libraries, and a two-par
 
 Figure 4 adds noise to the simulated walks by giving each simulated mutation the published error
 of the empirical gene at its own effect rank.  This figure shows that error against the effect
-for the three ancestors Figure 4 starts from -- REL606 and REL607 in LB (Limdi) and REL607 in
-DM25 (Couce 0K) -- and a closed form that captures its whole s-dependence in each:
+for the three ancestors the walks of Figures 4 and S13 start from -- REL606 and REL607 in LB
+(Limdi) and REL607 in DM25 (Couce 0K) -- and a closed form that captures its whole s-dependence in each:
 
     epsilon(s) = epsilon_0 [1 + ln(1 + d/b)],    d = max(-s, 0).
 
@@ -11,7 +11,7 @@ DM25 (Couce 0K) -- and a closed form that captures its whole s-dependence in eac
           The fit is the flat floor epsilon_0 on the beneficial side and grows logarithmically
           with |s| on the deleterious side, crossing over at |s| ~ b.
           Panels A-C occupy the first three cells of a 2x2 grid; the bottom-right
-          cell contains the shared legend. No relative-error panels are drawn.
+          cell contains the shared legend.
 
 The DM25 library is per insertion segment rather than per gene, and its error steps up slightly
 across s = 0 (geometric mean 0.0074 just below, 0.0051 just above), which the model, continuous
@@ -35,6 +35,7 @@ tau_bins in every library except Ara-2 and Ara+4 (which Limdi et al. drop on qua
 the two-parameter form is kept.  REL606: tau = 0.457 vs tau_bins = 0.451; REL607: 0.443 vs 0.435.
 
 Run from anywhere:  python code_figs/figS6_meas_error.py
+Inputs:             data/data_limdi/ (REL606, REL607), data/data_couce/ (0K)
 Output:             figs_paper/figS6_meas_error.pdf
 """
 
@@ -102,21 +103,17 @@ def _lighten(color, lightness):
 SIDE_LIGHTNESS = 0.50
 SIDES = {"Deleterious": (-1, _lighten(FATE_COLORS[0], SIDE_LIGHTNESS)),
          "Beneficial": (1, _lighten(FATE_COLORS[2], SIDE_LIGHTNESS))}
-REL_MARKER_SIZE = 5.5       # smaller below: equal-count bins pile up at s = 0 on a linear axis
 
 # ───────────────────────────────────── Configuration ─────────────────────────────────────
 N_QUANTILE_BINS = 40        # equal-count bins for tau_bins
 DRAW_BINS = {"Deleterious": 20, "Beneficial": 10}   # equal-count bins drawn per side
 ABS_XLIM = (1e-4, 1.0)
 ABS_YLIM = (5e-4, 0.3)            # DM25 errors reach down to ~1e-3; below 5e-4 hides 0.1%
-REL_YLIM = (1e-2, 1e3)
 
-# (dataset, library, medium), one column each, in Figure 4's order.
+# (dataset, library, medium), one panel each, A-C.
 LIBRARIES = (("limdi", "REL606", "LB"), ("limdi", "REL607", "LB"), ("couce", "0K", "DM25"))
 # Couce 0K is the REL607 clone the Ara+2 lineage starts from, as Figure 4 titles it.
 ANCESTOR_NAMES = {"REL606": "REL606", "REL607": "REL607", "0K": "REL607"}
-# Bottom-row s window per medium: the DM25 effects stop near -0.23.
-REL_XLIM = {"LB": (-0.62, 0.12), "DM25": (-0.25, 0.11)}
 
 OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS6_meas_error.pdf")
 
@@ -196,46 +193,16 @@ def plot_absolute(ax, s, epsilon, params, binned):
     ax.set_xlabel(r"Absolute fitness effect $(|s|)$")
 
 
-def plot_relative(ax, s, epsilon, params, binned, xlim):
-    """epsilon/|s| vs signed s: the same genes, binned means and fit as the panel above.
-
-    The fit is drawn only over the binned means' range: inward of the first bin it is just
-    epsilon_0/|s| running off to infinity, a spike that says nothing and runs into the key.
-    """
-    grid = np.linspace(xlim[0], xlim[1], 1400)
-    for side, (sign, color) in SIDES.items():
-        m = np.sign(s) == sign
-        ax.scatter(s[m], epsilon[m] / np.abs(s[m]), s=5, color=color, alpha=0.18, lw=0, zorder=1)
-        xb, gb = binned[side]
-        g = grid[(np.sign(grid) == sign) & (np.abs(grid) >= xb.min())
-                 & (np.abs(grid) <= np.abs(s[m]).max())]
-        ax.plot(g, epsilon_model(g, *params) / np.abs(g), color=color, lw=2.5, zorder=2)
-        ax.plot(sign * xb, gb / xb, "o", ms=REL_MARKER_SIZE, mfc=color, mec="k", mew=0.8, zorder=3)
-
-    ax.axhline(1, color="k", lw=1.2, ls=":", zorder=0)
-    ax.text(xlim[0], 0.85, r"$\epsilon = |s|$", ha="left", va="top", fontsize=14)
-    ax.set_yscale("log")
-    ax.set_xlim(*xlim)
-    ax.set_ylim(*REL_YLIM)
-    ax.set_xlabel(r"Fitness effect $(s)$")
-
-
-def legend_handles(relative=False):
-    """One marker and one line per sign, the line labelled with its side of the fit.
-
-    ``relative`` gives the bottom row's key: the same entries, each divided by |s|.
-    """
-    per = r"$/|s|$" if relative else ""
-    prefactor = r"\dfrac{\epsilon_0}{|s|}" if relative else r"\epsilon_0"
+def legend_handles():
+    """One marker and one line per sign, the line labelled with its side of the fit."""
     growth = {"Deleterious": r"\,[1+\ln(1+|s|/b)]", "Beneficial": ""}
-    ms = REL_MARKER_SIZE if relative else 7
     handles = []
     for side, (_, color) in SIDES.items():
-        handles.append(Line2D([], [], ls="none", marker="o", ms=ms, mfc=color, mec="k", mew=0.8,
-                              label=rf"Binned geometric mean{per}, {side.lower()}"))
+        handles.append(Line2D([], [], ls="none", marker="o", ms=7, mfc=color, mec="k", mew=0.8,
+                              label=rf"Binned geometric mean, {side.lower()}"))
     for side, (_, color) in SIDES.items():
         handles.append(Line2D([], [], color=color, lw=2.5,
-                              label=rf"Fit, {side.lower()}: ${prefactor}{growth[side]}$"))
+                              label=rf"Fit, {side.lower()}: $\epsilon_0{growth[side]}$"))
     return handles
 
 

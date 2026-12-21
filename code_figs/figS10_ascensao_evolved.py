@@ -38,6 +38,8 @@ reading -0.064 in L), and C is the narrowest in x and the deepest in y -- the 1:
 compresses the ancestral effects while S still reaches -0.283.
 
 Run from anywhere:  python code_figs/figS10_ascensao_evolved.py
+Inputs:             data/data_ascensao/{R,S,L,O,M,I,H}.csv, the per-strain monoculture
+                    tables read by ``cmn_exper.asencao_mono_series``
 Output:             figs_paper/figS10_ascensao_evolved.pdf
 """
 

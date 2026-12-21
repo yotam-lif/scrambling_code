@@ -1,6 +1,29 @@
+r"""Figure S14: the DFE along adaptive walks, as waterfall plots at 0-100 % of the walk.
+
+  A  p-spin, pure p = 2, N = 1500     B  NK, N = 2000, K = 8
+  C  canonical FGM, n = 4             D  heavy-tailed FGM, n = 4
+
+Each slice pools the DFEs of the walks at that point: 10 walks in A-C, 100 in D. The FGM panels
+show only the later part of each walk, re-anchored so that 0 % is 85 % of the walk in C
+(m = 4000, sigma = 0.05) and 50 % in D (m = 1000, sigma = 0.05, mu = 0.45, |r_0| = 1); the
+remaining span is mapped onto 0-100 %.
+
+All DFEs are raw fitness effects. The p-spin and NK effects are extensive (sums over
+interactions or loci), so they need no rescaling.
+
+Simulations.  All walks are run here on the first call and cached (``cmn_simcache``): the p-spin
+and NK walks in cache/shared/ (``cmn_sims.pspin_walks``, ``cmn_sims.nk_walks``, shared with
+figS7 and figS2), the two FGM sets in cache/figS14_dfe_dynamics.pkl. Later calls load them;
+--refresh reruns them, --workers sets the number of processes. The FGM walks are
+``Fisher.relax(revert=True)``: the genotype is binary, and a locus hit a second time is
+reverted. Their DFE at a step is recomputed from the trajectory (``cmn_sims.fgm_dfes``).
+Shared caches read: pspin_N1500_P2_reps10_float32_seed1.pkl and nk_N2000_K8_reps10_seed20261218.pkl.
+
+Output: figs_paper/figS14_dfe_dynamics.pdf
+"""
+import argparse
 import os
 import sys
-import pickle
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -21,7 +44,7 @@ for path in (SCRIPT_DIR, REPO_DIR):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from cmn import cmn, cmn_pspin
+from cmn import cmn_simcache, cmn_sims
 
 
 plt.rcParams["font.family"] = "sans-serif"
@@ -37,6 +60,17 @@ mpl.rcParams.update(
 
 CMR_COLORS = sns.color_palette("CMRmap", 5)
 PERCENTS = [0, 25, 50, 75, 100]
+
+# Walks. The p-spin and NK sets are shared caches (cmn_sims); the FGM ones are this figure's.
+PSPIN_N, PSPIN_P = 1500, 2
+NK_N, NK_K = 2000, 8
+FGM_PARAMS = cmn_sims.fgm_params(n=4, sigma=0.05, m=4000, revert=True)
+FGM_HEAVY_PARAMS = cmn_sims.fgm_params(n=4, sigma=0.05, m=1000, revert=True,
+                                       mutation_distribution="heavy_tailed", mu=0.45,
+                                       initial_radius=1.0)
+FGM_HEAVY_REPS = 100          # the heavy-tailed panel pools more walks (see main)
+SPEC = {"fgm": FGM_PARAMS, "fgm_reps": NUM_REPS_EVOL, "fgm_heavy": FGM_HEAVY_PARAMS,
+        "fgm_heavy_reps": FGM_HEAVY_REPS}
 
 
 def waterfall_plot_panel(ax, time_datasets, colors, time_values,
@@ -139,12 +173,10 @@ def waterfall_plot_panel(ax, time_datasets, colors, time_values,
         ax.set_title(title, fontsize=16, pad=10)
 
 
-def extract_fgm_ridge_data(reps, anchor_pct=85, num_reps=NUM_REPS_EVOL):
+def extract_fgm_ridge_data(reps, params, anchor_pct=85, num_reps=NUM_REPS_EVOL):
     combined = [[] for _ in PERCENTS]
     for rep in reps[:num_reps]:
-        if not isinstance(rep, dict):
-            continue
-        walk_length = len(rep["dfes"])
+        walk_length = len(rep["flips"]) + int(rep["at_peak"])   # len(dfes) of Fisher.relax
         # Re-anchor the reference position: the walk's state after ``anchor_pct``
         # of the simulation becomes the new t=0%, and the remaining span is
         # rescaled onto PERCENTS. FGM walks spend most of their length far from
@@ -154,9 +186,9 @@ def extract_fgm_ridge_data(reps, anchor_pct=85, num_reps=NUM_REPS_EVOL):
         # per-panel anchor.
         start_idx = int(anchor_pct * (walk_length - 1) / 100)
         span = (walk_length - 1) - start_idx
-        for idx, pct in enumerate(PERCENTS):
-            t_idx = start_idx + int(pct * span / 100)
-            combined[idx].extend(rep["dfes"][t_idx])
+        t_idxs = [start_idx + int(pct * span / 100) for pct in PERCENTS]
+        for idx, dfe in enumerate(cmn_sims.fgm_dfes(rep, params, t_idxs)):
+            combined[idx].extend(dfe)
     return combined
 
 
@@ -166,14 +198,12 @@ def extract_pspin_ridge_data(data):
     for repeat in range(num_repeats):
         entry = data[repeat]
         flip_seq = entry["flip_seq"]
-        # Slice up to len(flip_seq) (not len-1): compute_sigma_from_hist applies
-        # hist[:t], so t = len(flip_seq) is the final local optimum. Using len-1
-        # would stop one flip short, leaving the last pending beneficial mutation
-        # as a spurious positive tail in the 100% slice.
+        # dfes[t] is the DFE after t flips, so t = len(flip_seq) is the final local optimum.
+        # Using len-1 would stop one flip short, leaving the last pending beneficial
+        # mutation as a spurious positive tail in the 100% slice.
         ts = [int(len(flip_seq) * pct / 100) for pct in PERCENTS]
-        sigma_list = cmn.curate_sigma_list(entry["init_sigma"], flip_seq, ts)
-        for idx, sigma in enumerate(sigma_list):
-            combined[idx].extend(cmn_pspin.compute_dfe(sigma, entry["J"]))
+        for idx, t in enumerate(ts):
+            combined[idx].extend(np.asarray(entry["dfes"][t], dtype=float))
     return combined
 
 
@@ -185,40 +215,14 @@ def extract_nk_ridge_data(nk_data):
         ts = [int(pct * num_flips / 100) for pct in PERCENTS]
         for idx, t_idx in enumerate(ts):
             combined[idx].extend(repeat["dfes"][t_idx])
-    return [np.asarray(d, dtype=float) * 2000 for d in combined]
+    return [np.asarray(d, dtype=float) for d in combined]     # extensive: no rescaling
 
 
-def load_fgm_reps():
-    path = "../data/sim/FGM/fgm_rps1000_n4_sig0.05.pkl"
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"FGM data file not found: {path}")
-    with open(path, "rb") as f:
-        return pickle.load(f)
-
-
-def load_fgm_heavy_reps():
-    path = ("../data/sim/FGM_HT/"
-            "fgm_rps1000_n4_m1000_sig0.05_heavy_tailed_mu0.45_r1.0.pkl")
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"Heavy-tailed FGM data file not found: {path}")
-    with open(path, "rb") as f:
-        return pickle.load(f)
-
-
-def load_pspin_data():
-    path = "../data/sim/PSPIN/N1500_P2_pure_repeats10.pkl"
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"PSPIN data file not found: {path}")
-    with open(path, "rb") as f:
-        return pickle.load(f)
-
-
-def load_nk_single_k():
-    path = "../data/sim/NK/N_2000_K_8_repeats_100.pkl"
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"NK data file not found: {path}")
-    with open(path, "rb") as f:
-        return pickle.load(f)
+def simulate_fgm(spec):
+    return {"canonical": cmn_sims.fgm_walk_set(FGM_PARAMS, range(NUM_REPS_EVOL),
+                                               label="canonical FGM"),
+            "heavy": cmn_sims.fgm_walk_set(FGM_HEAVY_PARAMS, range(FGM_HEAVY_REPS),
+                                           label="heavy-tailed FGM")}
 
 
 def _content_bbox(fig, pad=0.1):
@@ -243,27 +247,20 @@ def _content_bbox(fig, pad=0.1):
     return Bbox([[x0 - pad, y0 - pad], [x1 + pad, y1 + pad]])
 
 
-def main():
-    print("Loading FGM data...")
-    fgm_reps = load_fgm_reps()
+def main(refresh=False):
+    fgm = cmn_simcache.load_or_simulate(__file__, SPEC, simulate_fgm, refresh=refresh)
+    fgm_reps, fgm_heavy_reps = fgm["canonical"], fgm["heavy"]
+    pspin_data = cmn_sims.pspin_walks(PSPIN_N, PSPIN_P, NUM_REPS_EVOL, refresh=refresh)
+    nk_data = cmn_sims.nk_walks(NK_N, NK_K, NUM_REPS_EVOL, refresh=refresh)
 
-    print("Loading heavy-tailed FGM data...")
-    fgm_heavy_reps = load_fgm_heavy_reps()
-
-    print("Loading PSPIN data...")
-    pspin_data = load_pspin_data()
-
-    print("Loading NK data...")
-    nk_data = load_nk_single_k()
-
-    fgm_datasets = extract_fgm_ridge_data(fgm_reps, anchor_pct=85)
+    fgm_datasets = extract_fgm_ridge_data(fgm_reps, FGM_PARAMS, anchor_pct=85)
     # Heavy-tailed walks are much shorter and settle earlier, so their tail end
     # is already static; anchoring at the walk midpoint keeps the five slices
     # distinct.
     # The heavy-tailed bulk sits in a narrow window that needs fine bins, so
     # pool more walks to keep those bins well populated.
-    fgm_heavy_datasets = extract_fgm_ridge_data(fgm_heavy_reps, anchor_pct=50,
-                                                num_reps=100)
+    fgm_heavy_datasets = extract_fgm_ridge_data(fgm_heavy_reps, FGM_HEAVY_PARAMS,
+                                                anchor_pct=50, num_reps=FGM_HEAVY_REPS)
     pspin_datasets = extract_pspin_ridge_data(pspin_data)
     nk_datasets = extract_nk_ridge_data(nk_data)
 
@@ -301,4 +298,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    cmn_simcache.add_cache_args(parser)
+    args = parser.parse_args()
+    cmn_simcache.set_workers(args.workers)
+    main(refresh=args.refresh)

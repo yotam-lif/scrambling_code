@@ -8,7 +8,7 @@ the observable the p-spin / FGM scrambling picture predicts decays with the numb
 mutations separating the two genotypes.  Effects are LOG-fitness selection coefficients, so no
 conversion is needed.
 
-Rows, all from the Limdi LTEE TnSeq panel (data/exper/data_limdi).  Per-GENE effects, averaged over
+Rows, all from the Limdi LTEE TnSeq panel (data/data_limdi).  Per-GENE effects, averaged over
 the TA sites in the gene and (except in the replicate rows) over both technical replicates.
 Genes are matched on the metadata row index of the .npy fitness matrices.
 
@@ -19,9 +19,9 @@ Genes are matched on the metadata row index of the .npy fitness matrices.
       single library, unaveraged: same strain, same mutagenesis, same assay, correlated against
       each other.  Nothing separates the two numbers but measurement noise, so each is the
       reproducibility of that one measurement and the hardest ceiling there is.  Both ancestors
-      have one (these are the rows the poster figure shows as its control panel,
-      ``code_tmp/poster_fig1.py`` panel C) and so does every 50K clone, printed directly above
-      its own transition.
+      have one (these are the rows the poster figure showed as its control panel,
+      ``code_tmp/poster_fig1.py`` panel C, since removed; it is in git history) and so does
+      every 50K clone, printed directly above its own transition.
 
       The per-clone rows are there because the twelve 50K measurements are NOT equally good, and
       a single shared ceiling hides that.  Their r_90 runs 0.650 to 0.893.  The printed block
@@ -91,7 +91,7 @@ deliberate.  The adjacent ``r_*_null`` columns instead give a forward null expec
 independent mean-zero Gaussian errors, and the published per-gene standard errors on both sides.
 For each gene, ``X`` is fitted as the inverse-variance weighted mean of the two observed effects.
 The null columns are the median of 1,000 simulations that add fresh errors to BOTH endpoints and
-then rebuild the ancestor-ranked 100/95/90 subsets inside each simulation.  This is an expected raw
+then rebuild the ancestor-ranked 100/95/90/89 subsets inside each simulation.  This is an expected raw
 correlation under no scrambling, not an estimate of a corrected correlation.  The correction
 needs the reliability of each side, and stripping the deleterious tail strips most of the signal
 variance with it: the ancestor reliability falls from ~0.98 at r_100 to ~0.49-0.67 at r_90, which
@@ -105,8 +105,8 @@ the pairs of ``r_100`` -- no gene filtered, by effect size or by error -- but ea
 w = 1/(sigma_early^2 + sigma_late^2) from ``errors_genes_inv.npy``.  This is NOT disattenuation
 (see above, which still stands): it does not try to divide the noise out, it changes which genes
 dominate the sum, demoting the badly measured ones instead of trusting them equally.  The same
-column is in TableS2, where it reconciles this repo's r_100 with the rho = 0.99 the Ascensao paper
-reports for a replicate pair in its Fig. 1E.
+column is in TableS2 and TableS3; in TableS3 it reconciles this repo's r_100 with the rho = 0.99
+the Ascensao paper reports for a replicate pair in its Fig. 1E.
 
 What it does here is the same in direction and sharper in the two places that matter.  The
 green/red controls barely move (0.939-0.981 raw against 0.953-0.982 weighted) because for those
@@ -124,11 +124,11 @@ even less comparable across rows than r_100; the unweighted ladder remains the t
 result.
 
 SIMULATED COLUMNS (``r_*_sim_latent`` and ``r_*_sim_noisy``), evolved rows only.  What the
-adaptive-walk model predicts for the same three subsets, from the walk caches written by
-``data/sim/gen_data/sim_walk_caches.py`` under the SAME |s| subset rule as the measured columns
-beside them.  Each transition has its own cache: 500 SSWM walks in a heavy-tailed (radial
+adaptive-walk model predicts for the same three subsets, from the walk caches in
+cache/shared/fgm_ht (``cmn_walksim``; a missing one is simulated on first use) under the SAME |s|
+subset rule as the measured columns beside them.  Each transition has its own cache: 500 SSWM walks in a heavy-tailed (radial
 beta-prime) FGM fitted to that row's own founder -- REL606 or REL607, from
-``data/fig3_fgm_fits.json`` -- with a probe library of the same size as the matched gene set.
+``cache/shared/fgm_fits.json`` -- with a probe library of the same size as the matched gene set.
 
   r_*_sim_latent  the model's own effects, no measurement error anywhere
   r_*_sim_noisy   the same walks re-measured with rank-matched published per-gene errors:
@@ -143,8 +143,9 @@ landscapes exhausts its beneficial mutations after a median of about 19, so ther
 which the model and the experiment carry the same number of substitutions and a fixed-``t`` read
 would be an arbitrary point on the way there.  The plateau is what the model has to say about a
 background that has finished adapting, which is the regime all twelve rows are in.  It is also the
-only summary that uses all 500 walks: this driver writes NaN past a walk's terminal step, so a
-fixed-time median past ~19 runs over a shrinking and increasingly atypical set of survivors.
+only summary that uses all 500 walks: the Limdi walks are simulated with ``termination="nan"``
+(``cmn_walksim``) and write NaN past a walk's terminal step, so a fixed-time median past ~19 runs
+over a shrinking and increasingly atypical set of survivors.
 ``sim_walk_len`` reports the median walk length so the reader can see how far that plateau is.
 
     THE SIX ROWS SHARING A FOUNDER SHARE ALMOST THE WHOLE SIMULATION, and the columns show it:
@@ -163,7 +164,7 @@ fixed-time median past ~19 runs over a shrinking and increasingly atypical set o
 Control rows carry no simulated columns.  A green -> red pair is one library against itself with
 nothing evolving between the two channels, so there is no walk to run.
 
-    data/exper/TableS1_limdi_autocorr.csv
+    data/TableS1_limdi_autocorr.csv
     columns: dataset, transition, kind, n_fixed_mut,
              n_100, r_100, r_100_null, r_100_sim_latent, r_100_sim_noisy, r_100_w,
              n_95, cut_95, r_95, r_95_null, r_95_sim_latent, r_95_sim_noisy,
@@ -184,7 +185,7 @@ LARGEST-MAGNITUDE ancestor effects:
   r_89    the largest p* = 11.2% removed               (``cut_89`` likewise)
 
 p* is the pooled half-max edge of the ten retained lineages, read at run time from the ``pooled``
-row of Table S5 (data/exper/TableS5_limdi_half_max.csv), so the column follows that table if it is
+row of Table S5 (data/TableS5_limdi_half_max.csv), so the column follows that table if it is
 regenerated.  It is labelled by its retained percentage, 88.8 rounded to 89, as fig4 does.  It is
 the cut of fig2's Limdi panels and of fig4 panel D, where it is drawn as r_Bulk, so r_89 is the
 number those panels' stars and curves show.
@@ -195,13 +196,13 @@ number those panels' stars and curves show.
     in what kind of mutation they contained as well as in how many.  Ranking on |s| removes the
     largest effects of EITHER sign, which leaves a subset symmetric about zero and makes "r_90" a
     statement about the near-neutral bulk rather than about the beneficial tail plus most of the
-    bulk.  It is also the rule ``cmn/cmn_scatter.py`` applies in fig1 and figs S8-S11 and the rule
+    bulk.  It is also the rule ``cmn/cmn_scatter.py`` applies in fig2 row 2 and figs S8-S11 and the rule
     the walk caches behind the simulated columns are generated under, so a measured number, its
     scatter panel and its simulated counterpart now all mean the same thing.  Both effects are
     large in this panel: the ten retained evolved rows move by roughly -0.03 to -0.08 at r_90.
 
-This is the exclusion rule of the poster figure (``code_tmp/poster_fig1.py``, panels C-D), here
-applied to every transition.  Two properties are why it replaced the fixed two-sided cutoffs the
+This is the exclusion rule of the poster figure (``code_tmp/poster_fig1.py``, panels C-D; since
+removed, it is in git history), here applied to every transition.  Two properties are why it replaced the fixed two-sided cutoffs the
 table used to report:
 
   * The exclusion is defined ONLY from the early/ancestor measurement, never from the late one
@@ -239,8 +240,9 @@ fraction; r is not comparable across ranges.
     see the note on the removed Couce rows above.
 
 TAIL DECORRELATION.  The complementary question -- does the conserved tail *also* scramble? --
-was a separate table (code_tmp/Table_tail_autocorr.py, since removed; it is in git history),
-because it must be conditioned differently:
+was a separate table (code_tmp/Table_tail_autocorr.py, since removed; it is in git history, and
+its last output is still committed as data/Table_tail_autocorr.csv), because it must be
+conditioned differently:
 on the ANCESTOR tail only (genes with ancestral s < -0.3), with the evolved effect left free.
 Conditioning on both sides would discard the initially-essential knockouts that became
 dispensable after evolution, which are precisely the tail's strongest decorrelation.  Done that
@@ -266,7 +268,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(SCRIPT_DIR)
 if REPO_DIR not in sys.path:
     sys.path.insert(0, REPO_DIR)
-from cmn import cmn_exper, cmn_walkcache, cmn_walksim  # noqa: E402  (shared loaders, walk-cache reader, walk registry)
+from cmn import cmn_exper, cmn_walksim  # noqa: E402  (shared loaders; walk registry and cache reader)
 from cmn.cmn_exper import (  # noqa: E402
     DATA_DIR, LIMDI_ANCESTORS, LIMDI_EVOLVED, LIMDI_PANEL,
 )
@@ -276,15 +278,15 @@ OUT_CSV = os.path.join(DATA_DIR, "TableS1_limdi_autocorr.csv")
 # ``cmn_walksim`` rather than by filename: the stems carry the matched-gene and replicate
 # counts, and this table should not have to track either.  The cache holds a wider subset
 # ladder than the columns below report, so the rungs are selected by fraction, never by
-# position -- see ``cmn_walkcache.column_for``.
+# position -- see ``cmn_walksim.column_for``.
 WALK_DIR = cmn_walksim.WALK_DIR
 # Every r column is the poster-figure ladder: r on nested subsets defined by removing a fraction
 # of the ANCESTOR side only (see ANCESTOR-DEFINED NESTED SUBSETS in the docstring).  The earlier
 # ``n / autocorr / autocorr_corr`` block -- r at a fixed ``s > -0.3`` cut applied to BOTH sides,
 # plus its disattenuated value -- is gone: cutting the late side conditions on the outcome, and
 # with no fixed cut left there is no range where disattenuation is trustworthy.
-# Panel D of fig4 and the Limdi panels of fig2 cut at p*, the pooled half-max edge; run
-# code_figs/TableS5_limdi_half_max.py first.
+# Panel D of fig4 and the Limdi panels of fig2 cut at p*, the pooled half-max edge.  The CSV is
+# read as committed: the script that produced it (TableS5_limdi_half_max.py) is not in this repo.
 HALF_MAX_TABLE = os.path.join(DATA_DIR, "TableS5_limdi_half_max.csv")
 
 
@@ -303,7 +305,7 @@ def limdi_half_max_cut():
 
 # Fractions of the EARLY (ancestor) side removed, LARGEST |effect| first, for the nested-subset
 # ladder.  0.00 keeps every matched pair, so the subsets are nested: 89% inside 90% inside 95%
-# inside 100%.  0.05 and 0.10 are the fractions of code_tmp/poster_fig1.py; the last rung is p*
+# inside 100%.  0.05 and 0.10 are the fractions of the removed code_tmp/poster_fig1.py; the last rung is p*
 # (11.2%, labelled r_89 by its retained percentage), the cut fig4 panel D draws as r_Bulk.
 TAIL_EXCLUSIONS = (0.00, 0.05, 0.10, limdi_half_max_cut())
 
@@ -325,7 +327,7 @@ COLUMNS = (["dataset", "transition", "kind", "n_fixed_mut",
            + ["sim_t", "sim_walks", "sim_walk_len", "excluded"])
 # Rank on |s| and drop the largest, not on s dropping the most deleterious.  See RANKED ON |s|
 # in the docstring; the walk caches read for the simulated columns are built the same way, and
-# ``cmn_walkcache.require_mode`` refuses a cache that is not.
+# ``cmn_walksim.require_mode`` refuses a cache that is not.
 EXCLUSION_MODE = "magnitude"
 
 
@@ -415,8 +417,8 @@ def noise_only_null_ladder(a, a_err, b, b_err, seed):
     Under no scrambling each gene has one shared effect ``X_i``.  Its fitted value is the
     inverse-variance weighted mean of the two observed measurements.  Each of
     ``NULL_SIMULATIONS`` simulations draws a new ancestor measurement around ``X_i`` using that
-    gene's ancestor error and a new late measurement using its late error.  The 100/95/90 subsets
-    are then rebuilt from the SIMULATED ancestor -- by |s|, exactly as the measured ladder does --
+    gene's ancestor error and a new late measurement using its late error.  The 100/95/90/89
+    subsets are then rebuilt from the SIMULATED ancestor -- by |s|, exactly as the measured ladder does --
     so the null includes noise in the endpoint used for selection as well as noise in the endpoint
     being predicted.
 
@@ -510,9 +512,8 @@ def ancestor_exclusion_ladder(a, a_err, b, b_err, null_seed):
 def simulated_ladder(ancestor, evolved):
     """Median latent and noisy simulated r per subset, read at the walk's own peak.
 
-    Returns ``None`` when this transition has no walk cache, so the table still builds on a
-    machine where the walks have not been run; a missing cache leaves the simulated columns
-    empty rather than failing the whole run.  A cache that exists but was simulated under a
+    A missing walk cache is simulated by ``cmn_walksim.find_cache``; ``None`` is returned
+    only if it still cannot be found.  A cache that exists but was simulated under a
     different subset rule is a hard error instead -- silently reporting a signed-rule
     simulation beside an |s|-rule measurement is the one failure that would not look wrong.
     """
@@ -521,12 +522,12 @@ def simulated_ladder(ancestor, evolved):
         path = cmn_walksim.find_cache(transition, WALK_DIR)
     except FileNotFoundError:
         return None
-    cache = cmn_walkcache.read(path)
-    cmn_walkcache.require_mode(cache, EXCLUSION_MODE, TAIL_EXCLUSIONS)
+    cache = cmn_walksim.read_cache(path)
+    cmn_walksim.require_mode(cache, EXCLUSION_MODE, TAIL_EXCLUSIONS)
     # time=None reads each walk at its own terminal step -- see WHERE ALONG THE WALK in the
     # docstring for why a fixed t is not available for a 0 -> 50K row.  The cache carries a
     # wider ladder than this table reports, so the rungs are named rather than counted.
-    return cmn_walkcache.ladder(cache, time=None, exclusions=TAIL_EXCLUSIONS)
+    return cmn_walksim.ladder(cache, time=None, exclusions=TAIL_EXCLUSIONS)
 
 
 def make_row(dataset, transition, pairs, population, kind):
@@ -538,9 +539,9 @@ def make_row(dataset, transition, pairs, population, kind):
     "Ara+4 green -> red" the old string-splitting would have looked up "red" and found nothing,
     silently un-flagging the one row that is the direct evidence for the exclusion.
 
-    ``r_100 / r_95 / r_90`` is the poster-figure ladder: r on nested subsets with 0%, 5% and 10%
-    of the most deleterious ANCESTOR effects removed, which never conditions on the outcome and
-    keeps the subsets comparable across rows.  All three are raw -- see MEASUREMENT NOISE and
+    ``r_100 / r_95 / r_90 / r_89`` is the poster-figure ladder: r on nested subsets with 0%, 5%,
+    10% and p* of the largest-|s| ANCESTOR effects removed, which never conditions on the outcome
+    and keeps the subsets comparable across rows.  All four are raw -- see MEASUREMENT NOISE and
     ANCESTOR-DEFINED NESTED SUBSETS in the docstring for why nothing here is disattenuated.
     """
     a, a_err, b, b_err = (np.asarray(v, float) for v in pairs)
@@ -711,7 +712,7 @@ def main(argv=None):
                      if r["kind"] == "evolved" and not np.isfinite(r["r_100_sim_latent"])]
     if without_walks:
         print("\nNo walk cache found for: " + ", ".join(without_walks))
-        print("  run  python data/sim/gen_data/sim_walk_caches.py --select dataset=limdi")
+        print("  build them with  cmn_walksim.load_or_run(t) for t in cmn_walksim.select('dataset=limdi')")
 
     short = [r for r in rows if r["n_100_w"] < r["n_100"]]
     if short:
