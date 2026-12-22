@@ -101,7 +101,7 @@ Fig. 1 (`figs_paper/fig1_overview.pdf`) has no script; its source is `code_figs/
 | `figS1_nk_blocks.py` | NK interaction-block schematic: loci on a ring with block B_a for K=4, and the block overlap m_ij. Exports the SVG with Inkscape; `--png` also writes a PNG. | `ext_svg/figS1_nk_blocks.svg` (missing) |
 | `figS2_nk_pspin_scramble.py` | Collapse of the log subset-DFE autocorrelation. Top: p-spin with p=2 (N=2000, 1000), p=3 (N=500), p=4 (N=300). Bottom: NK with K=4…64. Anchored at t₀ = 0% and 75%. | shared p-spin and NK walks |
 | `figS3_fgm_pearson_validation.py` | Mean simulated and theoretical FGM Pearson correlations versus walk progress (%), for n = 4, 8, 16, 32 (1000 walks each). | `cache/figS3_…pkl` |
-| `figS4_fgm_radial_scrambling.py` | FGM radial scrambling: CV² of the radius, the mean inward step, and the radial scrambling time from frozen-axis walks. | `cache/figS4_…pkl` |
+| `figS4_fgm_radial_scrambling.py` | FGM radial scrambling: CV² of the radius, its mean decay, the radial scrambling time from frozen-axis walks, and the final radius against the pool size. | `cache/figS4_…pkl` |
 | `figS5_fgm_angular_scrambling.py` | FGM angular scrambling: the pure angular time from constant-radius walks, and the total time from free walks. | `cache/figS5_…pkl` |
 | `figS6_meas_error.py` | Measurement error vs \|s\| with a two-parameter fit, for REL606 and REL607 (LB) and REL607 (DM25, Couce 0K). | `data_limdi/`, `data_couce/` |
 | `figS7_fgm_vs_sk.py` | FGM vs SK (2×3): eigenmode weights, DFE variance, the q/V_G split, and the fraction of genotypes near the peak. `--sk-float {32,64}` sets the precision of the SK walks. | shared p-spin walks (N=1500), `cache/figS7_…pkl` (FGM walks, n=4) |

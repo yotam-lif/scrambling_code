@@ -1,16 +1,17 @@
 r"""Angular scrambling in FGM (SI section 5-fgm_angular.tex).
 
-Two panels, both simulated here (no stored walks are read):
+Two panels, both simulated here (no stored walks are read). Each shows a simulated timescale
+against its theory, log-log as in panel C of figS4_fgm_radial_scrambling.py: one circle per
+(R~(0), n), dashed line y = x, so the height above the line is the ratio of the two.
 
   A  The pure angular scrambling time. Walks confined to a thin shell around R~(0) (only the
      direction moves), started at a grid of R~(0); tau_pas^sim is the time the decaying part of
-     rho, (rho - rho_inf) / (1 - rho_inf), takes to reach 1/e, in units of
+     rho, (rho - rho_inf) / (1 - rho_inf), takes to reach 1/e, against
      tau_pas = 2 R~(0)^2 / (n-1) (eq:constant-R-tau).
   B  The total scrambling time. Unconstrained SSWM walks started at a grid of R~(0);
-     tau_s^sim, defined the same way (rho_inf here the mean of the walks' final rho), in units
-     of tau_as, with
-     tau_as^-1 = tau_pas^-1 + tau_rs^-1 (eq:total-scrambling-timescale), against R~(0) / R~_c,
-     so that the near field (left of the dotted line) and the far field are both on the axis.
+     tau_s^sim, defined the same way (rho_inf here the mean of the walks' final rho),
+     against tau_as, with tau_as^-1 = tau_pas^-1 + tau_rs^-1 (eq:total-scrambling-timescale).
+     The grid covers both the far field and R~(0) < R~_c (at R~_c, tau_as = (n-1) / (2 pi)).
      A cell is drawn only if at least 90% of its walks take a step and rho crosses 1/e.
 
 n = 4, 8, 16, 32 and m = 4000 throughout; 1000 walks per (R~(0), n) in both panels.
@@ -60,17 +61,14 @@ import seaborn as sns
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
-from cmn import cmn_simcache  # noqa: E402
-try:
-    from cmn import cmn_pdf  # noqa: E402
-    cmn_pdf.inline_pdf_colors()   # markers print in colour from Windows
-except ImportError:               # cmn_pdf is not in every checkout
-    pass
+from cmn import cmn_pdf, cmn_simcache  # noqa: E402
+
+cmn_pdf.inline_pdf_colors()   # markers print in colour from Windows
 
 # ───────────────────────────────────── Style ─────────────────────────────────────
 plt.rcParams["font.family"] = "sans-serif"
 mpl.rcParams.update({
-    "axes.labelsize": 16,
+    "axes.labelsize": 18,
     "axes.titlesize": 16,
     "xtick.labelsize": 16,
     "ytick.labelsize": 16,
@@ -84,33 +82,6 @@ SQRT_HALF_PI = np.sqrt(np.pi / 2.0)   # far-field |dR~/dt|, eq:radial-ode
 N_VALUES = (4, 8, 16, 32)
 N_POOL = 4000          # mutations in the pool, as in the other canonical-FGM figures
 MAX_STEPS = 10_000     # safety cap on an unconstrained walk; it ends long before
-
-# Panel A: shell walks on a grid of R~(0).
-SHELL_R0 = (8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256)
-SHELL_EPS = 1.0        # shell half-width, in units of sigma
-SHELL_REPS = 1000
-SHELL_BATCH = 50       # walks advanced together in one worker
-SHELL_SEED = 20261207
-SHELL_WINDOW_TAUS = 6.0   # record ~6 tau_pas: the leftover exponential is e^-6 by the end,
-SHELL_WINDOW_PAD = 20     # so the last fifth of the window is the floor
-SHELL_MAX_RECORDED = 400  # long windows are subsampled to this many times
-SHELL_MAX_TRIES = 100_000
-FLOOR_TAIL = 0.2
-
-# Panel B: unconstrained walks on a grid of R~(0), run until they stop.
-FREE_R0 = (3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256)
-FREE_REPS = 1000
-FREE_SEED = 20261208
-FREE_MIN_MOVING = 0.9  # drop a cell unless this fraction of its walks takes a step at all
-
-SPEC = {"n_values": N_VALUES, "n_pool": N_POOL, "max_steps": MAX_STEPS,
-        "shell_r0": SHELL_R0, "shell_eps": SHELL_EPS, "shell_reps": SHELL_REPS,
-        "shell_batch": SHELL_BATCH, "shell_seed": SHELL_SEED,
-        "shell_window_taus": SHELL_WINDOW_TAUS, "shell_window_pad": SHELL_WINDOW_PAD,
-        "shell_max_recorded": SHELL_MAX_RECORDED, "shell_max_tries": SHELL_MAX_TRIES,
-        "shell_steps": "fresh", "free_r0": FREE_R0, "free_reps": FREE_REPS,
-        "free_seed": FREE_SEED}
-OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS5_fgm_angular_scrambling.pdf")
 
 
 def r_crit(n):
@@ -129,6 +100,56 @@ def tau_as(r0, n):
     return 1.0 / (1.0 / tau_pas(r0, n) + SQRT_HALF_PI / r0)
 
 
+# Starting radii. Each panel has one log-spaced grid of its theoretical timescale, dealt out to
+# the n in turn, so that no two circles fall on top of each other; R~(0) follows from the
+# timescale. Rounded, so the cache spec is reproducible.
+def _deal(taus, radius):
+    """{n: starting radii whose timescales are every len(N_VALUES)-th value of taus}."""
+    return {n: [round(float(radius(tau, n)), 1) for tau in taus[i::len(N_VALUES)]]
+            for i, n in enumerate(N_VALUES)}
+
+
+def _radius_at_tau_as(tau, n):
+    """R~(0) at which tau_as(R~(0), n) = tau."""
+    b = SQRT_HALF_PI * tau
+    return 0.5 * (b + np.sqrt(b ** 2 + 2.0 * tau * (n - 1.0)))
+
+
+# Panel A: shell walks, R~(0) from ~8 (well above the shell width) to ~150.
+SHELL_R0 = {n: [r0 for r0 in radii if 7.5 <= r0 <= 200] for n, radii in
+            _deal(np.geomspace(2, 40_000, 41),
+                  lambda tau, n: np.sqrt(0.5 * tau * (n - 1.0))).items()}
+SHELL_EPS = 1.0        # shell half-width, in units of sigma
+SHELL_REPS = 1000
+SHELL_BATCH = 50       # walks advanced together in one worker
+SHELL_SEED = 20261207
+SHELL_WINDOW_TAUS = 6.0   # record ~6 tau_pas: the leftover exponential is e^-6 by the end,
+SHELL_WINDOW_PAD = 20     # so the last fifth of the window is the floor
+SHELL_MAX_RECORDED = 400  # long windows are subsampled to this many times
+SHELL_MAX_TRIES = 100_000
+FLOOR_TAIL = 0.2
+
+# Panel B: unconstrained walks, run until they stop; R~(0) from ~0.5 R~_c (n = 32) to ~120 R~_c
+# (n = 4).
+FREE_R0 = _deal(np.geomspace(1, 200, 28), _radius_at_tau_as)
+FREE_REPS = 1000
+FREE_SEED = 20261208
+FREE_MIN_MOVING = 0.9  # drop a cell unless this fraction of its walks takes a step at all
+
+SPEC = {"n_values": N_VALUES, "n_pool": N_POOL, "max_steps": MAX_STEPS,
+        "shell_r0": SHELL_R0, "shell_eps": SHELL_EPS, "shell_reps": SHELL_REPS,
+        "shell_batch": SHELL_BATCH, "shell_seed": SHELL_SEED,
+        "shell_window_taus": SHELL_WINDOW_TAUS, "shell_window_pad": SHELL_WINDOW_PAD,
+        "shell_max_recorded": SHELL_MAX_RECORDED, "shell_max_tries": SHELL_MAX_TRIES,
+        "shell_steps": "fresh", "free_r0": FREE_R0, "free_reps": FREE_REPS,
+        "free_seed": FREE_SEED}
+OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS5_fgm_angular_scrambling.pdf")
+
+DASH = (0, (4, 4))         # y = x lines: dash and gap, in line widths
+PAS_LIM = (2, 40_000)      # panel A, both axes
+TOTAL_LIM = (0.6, 350)     # panel B, both axes
+
+
 def apply_axis_style(ax, label):
     """Bold panel letter plus the spine/tick geometry shared with the other figures."""
     ax.text(-0.08, 1.04, label, transform=ax.transAxes, fontsize=18, fontweight="bold",
@@ -140,8 +161,8 @@ def apply_axis_style(ax, label):
     ax.xaxis.set_ticks_position("bottom")
     ax.yaxis.set_ticks_position("left")
     for spine in ax.spines.values():
-        spine.set_linewidth(1.5)
-    ax.tick_params(width=1.5, length=6, which="major")
+        spine.set_linewidth(1.8)
+    ax.tick_params(width=1.8, length=6, which="major")
     ax.tick_params(width=1.5, length=3, which="minor")
     ax.grid(False)
 
@@ -247,7 +268,7 @@ def _run(fn, tasks, chunksize=16):
 def compute_shell():
     """{(R~(0), n): {"times", "rho" (walks x times)}}."""
     print(f"Simulating {SHELL_REPS} shell walks per (R~(0), n) cell ...", flush=True)
-    keys = [(float(r0), n) for r0 in SHELL_R0 for n in N_VALUES]
+    keys = [(r0, n) for n in N_VALUES for r0 in SHELL_R0[n]]
     seeds = np.random.SeedSequence(SHELL_SEED).spawn(len(keys))
     tasks, spans = [], {}
     for key, ss in zip(keys, seeds):
@@ -271,7 +292,7 @@ def compute_shell():
 def compute_free():
     """{(R~(0), n): list of (rho track, final radius)}."""
     print(f"Simulating {FREE_REPS} free walks per (R~(0), n) cell ...", flush=True)
-    keys = [(float(r0), n) for r0 in FREE_R0 for n in N_VALUES]
+    keys = [(r0, n) for n in N_VALUES for r0 in FREE_R0[n]]
     seeds = np.random.SeedSequence(FREE_SEED).spawn(len(keys))
     tasks, spans = [], {}
     for key, ss in zip(keys, seeds):
@@ -318,33 +339,44 @@ def bootstrap_error(rng, times, traces, floors=None, n_boot=200):
     return np.nanstd(draws)
 
 
+def plot_cells(ax, xs, ys, color, label=None):
+    """One n's cells as open circles. The bootstrap errors (printed) are far smaller than the
+    markers and would only show as specks inside them, so they are not drawn."""
+    ax.plot(xs, ys, ls="none", marker="o", ms=13, mfc="none", mec=color, mew=2.2, zorder=5,
+            label=label)
+
+
+def style_timescale_axes(ax, lim):
+    """Equal log axes with the line y = x."""
+    ax.plot(lim, lim, color="black", ls=DASH, lw=2, zorder=1)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(lim)
+    ax.set_ylim(lim)
+
+
 def plot_shell_panel(ax, shell):
-    """Panel A: tau_pas^sim / tau_pas on the shell walks."""
+    """Panel A: tau_pas^sim against tau_pas on the shell walks."""
     rng = np.random.default_rng(0)
     for color, n in zip(CMR_COLORS, N_VALUES):
-        xs, ys, errs = [], [], []
-        for r0 in SHELL_R0:
-            cell = shell[(float(r0), n)]
+        xs, ys = [], []
+        for r0 in SHELL_R0[n]:
+            cell = shell[(r0, n)]
             tau = tau_pas(r0, n)
             t1, floor = t_one_e(cell["times"], cell["rho"])
             err = bootstrap_error(rng, cell["times"], cell["rho"])
-            xs.append(r0)
-            ys.append(t1 / tau)
-            errs.append(err / tau)
+            xs.append(tau)
+            ys.append(t1)
             floor_th = 0.5 * n / (r0 ** 2 + 0.5 * n)       # eq:pearson-angular-floor
-            print(f"  A  n={n:2d} R~(0)={r0:3d}: tau_pas {tau:8.1f}, tau_sim/tau_pas "
+            print(f"  A  n={n:2d} R~(0)={r0:5.1f}: tau_pas {tau:8.1f}, tau_sim/tau_pas "
                   f"{t1 / tau:.3f} +- {err / tau:.3f}; floor {floor:.4f}, eq {floor_th:.4f}")
-        ax.errorbar(xs, ys, yerr=errs, marker="o", ms=6, lw=2.0, capsize=3, color=color,
-                    label=rf"$n={n}$")
+        plot_cells(ax, xs, ys, color, label=rf"$n={n}$")
 
-    ax.axhline(1.0, color="black", ls="--", lw=1.5, zorder=1)
-    ax.set_xscale("log")
-    ax.set_xlim(7, 300)
-    ax.set_xlabel(r"$\tilde{R}(0)$")
-    ax.set_ylabel(r"$\tau_{pas}^{\text{sim}} \,/\, \tau_{pas}$")
-    ax.set_ylim(0.6, 1.4)
-    ax.set_yticks(np.arange(0.6, 1.4001, 0.2))
-    ax.legend(frameon=False, loc="upper right", ncol=2)
+    style_timescale_axes(ax, PAS_LIM)
+    ax.set_xlabel(r"$\tau_{pas}$")
+    ax.set_ylabel(r"$\tau_{pas}^{\text{sim}}$")
+    ax.legend(frameon=False, loc="upper left", fontsize=16, handletextpad=0.2,
+              borderaxespad=0.2, labelspacing=0.35)
 
 
 def held_traces(walks):
@@ -359,15 +391,15 @@ def held_traces(walks):
 
 
 def plot_total_panel(ax, free):
-    """Panel B: tau_s^sim / tau_as on the unconstrained walks, against R~(0) / R~_c."""
+    """Panel B: tau_s^sim against tau_as on the unconstrained walks."""
     rng = np.random.default_rng(0)
     for color, n in zip(CMR_COLORS, N_VALUES):
-        xs, ys, errs = [], [], []
-        for r0 in FREE_R0:
-            walks = free[(float(r0), n)]
+        xs, ys = [], []
+        for r0 in FREE_R0[n]:
+            walks = free[(r0, n)]
             moving = np.mean([len(rho) > 1 for rho, _ in walks])
             if moving < FREE_MIN_MOVING:
-                print(f"  B  n={n:2d} R~(0)={r0:3d}: dropped, only {moving:.0%} of the walks "
+                print(f"  B  n={n:2d} R~(0)={r0:5.1f}: dropped, only {moving:.0%} of the walks "
                       f"take a step")
                 continue
             traces, finals = held_traces(walks)
@@ -375,26 +407,21 @@ def plot_total_panel(ax, free):
             tau = tau_as(r0, n)
             t1, floor = t_one_e(times, traces, finals)
             if not np.isfinite(t1):
-                print(f"  B  n={n:2d} R~(0)={r0:3d}: dropped, no 1/e crossing")
+                print(f"  B  n={n:2d} R~(0)={r0:5.1f}: dropped, no 1/e crossing")
                 continue
             err = bootstrap_error(rng, times, traces, finals)
-            xs.append(r0 / r_crit(n))
-            ys.append(t1 / tau)
-            errs.append(err / tau)
+            xs.append(tau)
+            ys.append(t1)
             r_end = np.mean([r for _, r in walks])
-            print(f"  B  n={n:2d} R~(0)={r0:3d} ({r0 / r_crit(n):6.2f} R~_c): tau_as {tau:6.2f}"
+            print(f"  B  n={n:2d} R~(0)={r0:5.1f} ({r0 / r_crit(n):6.2f} R~_c): tau_as {tau:6.2f}"
                   f" (tau_pas {tau_pas(r0, n):8.1f}, tau_rs {r0 / SQRT_HALF_PI:6.1f}), "
                   f"tau_sim/tau_as {t1 / tau:.3f} +- {err / tau:.3f}; floor {floor:.3f}, "
                   f"R~_end {r_end:.2f}, moving {moving:.0%}")
-        ax.errorbar(xs, ys, yerr=errs, marker="o", ms=6, lw=2.0, capsize=3, color=color)
+        plot_cells(ax, xs, ys, color)
 
-    ax.axhline(1.0, color="black", ls="--", lw=1.5, zorder=1)
-    ax.axvline(1.0, color="0.6", ls=":", lw=1.5, zorder=0)      # R~(0) = R~_c
-    ax.set_xscale("log")
-    ax.set_xlabel(r"$\tilde{R}(0) \,/\, \tilde{R}_c$")
-    ax.set_ylabel(r"$\tau_{s}^{\text{sim}} \,/\, \tau_{as}$")
-    ax.set_ylim(0.6, 1.4)
-    ax.set_yticks(np.arange(0.6, 1.4001, 0.2))
+    style_timescale_axes(ax, TOTAL_LIM)
+    ax.set_xlabel(r"$\tau_{as}$")
+    ax.set_ylabel(r"$\tau_{s}^{\text{sim}}$")
 
 
 # ──────────────────────────────────── Main ────────────────────────────────────
@@ -402,8 +429,8 @@ def main(refresh=False):
     sims = cmn_simcache.load_or_simulate(__file__, SPEC, simulate, refresh=refresh)
     shell, free = sims["shell"], sims["free"]
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.0, 4.8))
-    fig.subplots_adjust(wspace=0.32)
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0))   # same scale as figS4
+    fig.subplots_adjust(wspace=0.34)
 
     apply_axis_style(axes[0], "A")
     plot_shell_panel(axes[0], shell)
