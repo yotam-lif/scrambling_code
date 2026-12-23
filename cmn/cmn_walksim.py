@@ -48,15 +48,8 @@ THE TWO KNOBS
 
 ``termination``  what a walk does once no beneficial background mutation is left.
 
-    hold  freeze the genotype and keep measuring.  Every walk then contributes at every step,
-          so a fixed-time median is over all of them.
-    nan   stop writing.  Past the median walk length a fixed-time median is then taken over a
-          shrinking and increasingly atypical set of survivors -- which is why TableS1 reads
-          these caches at ``time=None``, each walk at its own last step.
-
-    Kept per-dataset rather than harmonised: the tables and Figure 4 already read the two
-    conventions correctly through ``ladder``, and the difference is a deliberate,
-    documented one.
+    hold  freeze the genotype and keep measuring. Every walk contributes at every step.
+    nan   stop writing. Fixed-time summaries then use only the walks that reached that step.
 
 
 THE OBSERVATION LAYER
@@ -78,10 +71,8 @@ SUBSETS
 -------
 ``TAIL_EXCLUSIONS`` are fractions of the library dropped from the ancestral side, ranked on
 |s| and dropping the LARGEST -- ``EXCLUSION_MODE = "magnitude"``, the rule ``cmn_scatter``
-applies in fig2 row 2 and figs S8-S11.  One ladder is written for every cache, a superset of what TableS1
-(100/95/90), TableS2 (100/98/95/90) and Figure 4 (100 + one cut) each read, so a transition
-has exactly one cache and consumers select rungs by VALUE through
-``column_for``, never by column index.
+applies in fig2 row 2 and figs S10-S13. Each transition has one cache. Figures 4 and S15
+select the full library and one cut by value through ``column_for``.
 
 
 WRITING A CACHE
@@ -95,7 +86,7 @@ To build a set ahead of time: ``[load_or_run(t) for t in select("dataset=limdi")
 READING A CACHE
 ---------------
 The same file also reads the caches back, so the writer and its readers cannot disagree on
-the layout.  Tables S1 and S2 call the readers below directly; Figure 4 and figure S13 go
+the layout. Figures 4 and S15 go
 through ``find_cache`` and ``cmn_walkpanel.curves`` (which uses ``read_cache`` and
 ``column_for``), and Table S4 uses ``find_cache`` only:
 
@@ -159,10 +150,10 @@ FIT_JSON = os.path.join(cmn_simcache.SHARED_DIR, "fgm_fits.json")
 # 4 is the first version written by the merged engine.
 CACHE_VERSION = 4
 
-# 0.112 is the pooled half-max edge p* of the ten retained Limdi lineages (Table S5, row
-# ``pooled``), the Limdi cut of Figures 2 and 4; 0.03 is the Couce cut of Figure 2.  Figure 4
+# 0.1125 is the pooled half-max edge p* of the ten retained Limdi lineages (Table S5, row
+# ``pooled``), the Limdi cut of Figures 2 and 4. Both figures use 0.02 for Couce. Figure 4
 # reads p* from Table S5 and ``column_for`` fails if this ladder no longer holds it.
-TAIL_EXCLUSIONS = (0.00, 0.02, 0.03, 0.05, 0.10, 0.112)
+TAIL_EXCLUSIONS = (0.00, 0.02, 0.03, 0.05, 0.10, 0.1125)
 EXCLUSION_MODE = "magnitude"
 
 DEFAULT_REPLICATES = 500
@@ -501,13 +492,11 @@ def ladder(cache: dict[str, object], time: int | None, exclusions=None) -> dict[
     """Median latent and noisy autocorrelation per retained subset.
 
     ``time`` is a step index, or ``None`` to read each walk at its own terminal step.
-    The latent median is over walks; the noisy median is over walks x noise replicates
-    pooled, which is what Figure 4 plots.
+    The latent median is over walks. The noisy median pools walks and noise replicates.
+    Figures 4 and S15 compute means and SDs separately in ``cmn_walkpanel.curves``.
 
     ``exclusions`` reduces the result to those fractions, in that order, looked up by value
-    through ``column_for``.  A cache carries one ladder wide enough for every consumer and no
-    two consumers want the same rungs, so a caller states the fractions it reports rather than
-    trusting that the cache happens to be ordered the way its own table is.
+    through ``column_for``.
     """
     latent, observed = cache["latent"], cache["observed"]
     lengths = np.asarray(cache["walk_lengths"], dtype=int)
@@ -567,9 +556,8 @@ def require_mode(cache: dict[str, object], mode: str, exclusions) -> None:
 def column_for(cache: dict[str, object], fraction: float) -> int:
     """The column index holding one exclusion fraction, looked up BY VALUE.
 
-    Caches carry one ladder wide enough for every consumer, and consumers want different
-    rungs of it -- TableS1 reads 100/95/90, TableS2 100/98/95/90, Figure 4 the full library
-    plus a single cut that is p* (Table S5, 11.2%) for Limdi and 2% for Couce.  Selecting a rung by its column
+    Figures 4 and S15 use the full library plus a single cut, p* (Table S5, 11.25%) for
+    Limdi and 2% for Couce. Selecting a rung by its column
     number is the one mistake in this pipeline that produces a plausible wrong answer instead
     of an error: an index copied from one cache to another silently draws a different subset
     under the old label.  So callers name the fraction and this finds it.
@@ -818,8 +806,7 @@ def build_metadata(transition, model, profile, *, replicates, noise_replicates,
         "medium": transition.medium,
         "label": transition.label,
         "fit_path": os.path.relpath(FIT_JSON, _REPO_ROOT),
-        # TableS2 checks this: a 2K -> 15K walk that accidentally started at 0K would
-        # otherwise be reported as if it had started on the 2K landscape.
+        # Record the starting landscape, e.g. 2K for the 2K -> 15K walk.
         "fit_dataset": transition.fit_key,
         "model": model.serializable(),
         "profile": profile.serializable(),

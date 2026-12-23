@@ -1,4 +1,4 @@
-r"""Figure S12: simulated scrambling -- fig2 row 1 for the SK, NK and Fisher landscapes.
+r"""Figure S14: simulated scrambling -- fig2 row 1 for the SK, NK and Fisher landscapes.
 
 One row per model -- SK (A-C), NK (D-F), FGM (G-I) -- each drawn by the same code as fig2 row 1
 (``cmn/cmn_plots.py``).  There are no panel titles; the caption names the rows.
@@ -26,11 +26,11 @@ simulated effect is exactly zero.
 SIMULATIONS.  All three walks are run here on the first call and cached (``cmn_simcache``):
 the SK and NK walk sets in cache/shared/ (``cmn_sims.pspin_walks``:
 pspin_N2000_P2_reps10_float32_seed1.pkl, shared with figS2; ``cmn_sims.nk_walks``:
-nk_N2000_K32_reps10_seed20261218.pkl), the FGM walk in cache/figS12_scrambling_sim_res.pkl.
+nk_N2000_K32_reps10_seed20261218.pkl), the FGM walk in cache/figS14_scrambling_sim_res.pkl.
 Later calls load them; --refresh reruns them, --workers sets the number of processes.
 
-Run from anywhere:  python code_figs/figS12_scrambling_sim_res.py
-Output:             figs_paper/figS12_scrambling_sim_res.pdf
+Run from anywhere:  python code_figs/figS14_scrambling_sim_res.py
+Output:             figs_paper/figS14_scrambling_sim_res.pdf
 """
 
 import argparse
@@ -87,7 +87,7 @@ FGM_T2 = 0.9
 FGM_XLIM = 0.08  # x-axis half-width of the fitness-effect (ΔF) box
 FGM_AXIS_ORDER = -2  # power of ten pulled out of the x tick labels
 
-# FGM walk, cached in cache/figS12_scrambling_sim_res.pkl
+# FGM walk, cached in cache/figS14_scrambling_sim_res.pkl
 FGM_PARAMS = cmn_sims.fgm_params(n=FGM_N, sigma=FGM_SIGMA, m=FGM_M)
 SPEC = {"fgm": FGM_PARAMS, "fgm_seed": FGM_RANDOM_STATE}
 
@@ -109,7 +109,7 @@ NK_AXIS_ORDER = 0
 
 # Output parameters
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "figs_paper")
-OUTPUT_FILE = "figS12_scrambling_sim_res.pdf"
+OUTPUT_FILE = "figS14_scrambling_sim_res.pdf"
 
 
 # Histogram bins per curve: the simulated DFEs hold ~2000 effects and their beneficial

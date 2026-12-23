@@ -1,8 +1,8 @@
-r"""Figure S6: measurement error of the three ancestral libraries, and a two-parameter fit.
+r"""Figure S8: measurement error of the three ancestral libraries, and a two-parameter fit.
 
 Figure 4 adds noise to the simulated walks by giving each simulated mutation the published error
 of the empirical gene at its own effect rank.  This figure shows that error against the effect
-for the three ancestors the walks of Figures 4 and S13 start from -- REL606 and REL607 in LB
+for the three ancestors the walks of Figures 4 and S15 start from -- REL606 and REL607 in LB
 (Limdi) and REL607 in DM25 (Couce 0K) -- and a closed form that captures its whole s-dependence in each:
 
     epsilon(s) = epsilon_0 [1 + ln(1 + d/b)],    d = max(-s, 0).
@@ -34,9 +34,9 @@ this one (a tied to s0), s0 (1 + d/b)^g and s0 + A (1 - exp(-d/b)).  All four si
 tau_bins in every library except Ara-2 and Ara+4 (which Limdi et al. drop on quality grounds), so
 the two-parameter form is kept.  REL606: tau = 0.457 vs tau_bins = 0.451; REL607: 0.443 vs 0.435.
 
-Run from anywhere:  python code_figs/figS6_meas_error.py
+Run from anywhere:  python code_figs/figS8_meas_error.py
 Inputs:             data/data_limdi/ (REL606, REL607), data/data_couce/ (0K)
-Output:             figs_paper/figS6_meas_error.pdf
+Output:             figs_paper/figS8_meas_error.pdf
 """
 
 import colorsys
@@ -115,7 +115,7 @@ LIBRARIES = (("limdi", "REL606", "LB"), ("limdi", "REL607", "LB"), ("couce", "0K
 # Couce 0K is the REL607 clone the Ara+2 lineage starts from, as Figure 4 titles it.
 ANCESTOR_NAMES = {"REL606": "REL606", "REL607": "REL607", "0K": "REL607"}
 
-OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS6_meas_error.pdf")
+OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS8_meas_error.pdf")
 
 
 # ───────────────────────────────────── Model ─────────────────────────────────────

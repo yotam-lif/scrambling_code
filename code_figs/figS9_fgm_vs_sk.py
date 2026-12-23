@@ -46,13 +46,13 @@ Every simulation is run on the first call and cached in <repo root>/cache; later
 it. --refresh reruns them, --workers sets the number of processes.
   cache/shared/pspin_N1500_P2_reps10_float<bits>_seed1.pkl
              SK, 10 walks: seed, initial genotype, flip sequence and DFE at every step
-             (shared with figS14); with --sk-float 64 a separate float64 set;
-  cache/figS7_fgm_vs_sk.pkl
+             (shared with figS16); with --sk-float 64 a separate float64 set;
+  cache/figS9_fgm_vs_sk.pkl
              FGM, n = 4, N = 4000, sigma = 0.05, 100 walks: flips and trajectory, and the
              counts of genotypes near the peak for panels E and F.
 A few minutes on several cores in all.
 
-Output: figs_paper/figS7_fgm_vs_sk.pdf
+Output: figs_paper/figS9_fgm_vs_sk.pdf
 
 Panels E and F: each point is an average over independent landscapes, with random genotypes
 drawn in each (see ``_sk_fraction_task`` and ``_fgm_fraction_task``). In FGM the genotype
@@ -106,7 +106,7 @@ SK_PEAK_TOL = {"32": 1e-4, "64": 1e-9}   # largest DFE allowed at the end of the
 FGM_N_DIM, FGM_N_LOCI, FGM_SIGMA = 4, 4000, 0.05
 FGM_REPS = 100          # FGM walks; the seed of walk k is k
 FGM_PARAMS = cmn_sims.fgm_params(n=FGM_N_DIM, sigma=FGM_SIGMA, m=FGM_N_LOCI, revert=False)
-OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS7_fgm_vs_sk.pdf")
+OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS9_fgm_vs_sk.pdf")
 
 PHI_GRID = np.linspace(0.01, 1.0, 100)       # panel D
 WALK_GRID = np.linspace(0.0, 100.0, 101)     # panel C, percent of the walk
@@ -240,7 +240,7 @@ def compute_fgm(walks):
 
 
 def simulate(spec):
-    """The simulations cached in cache/figS7_fgm_vs_sk.pkl."""
+    """The simulations cached in cache/figS9_fgm_vs_sk.pkl."""
     return {"fgm_walks": cmn_sims.fgm_walk_set(FGM_PARAMS, range(FGM_REPS), label="FGM walks"),
             "fractions": compute_fractions()}
 

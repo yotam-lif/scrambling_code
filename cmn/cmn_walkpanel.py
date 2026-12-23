@@ -2,32 +2,29 @@
 r"""One autocorrelation panel: simulated walks, their noisy re-measurement, measured stars.
 
 Every figure that puts a DFE autocorrelation against fixed background mutations draws the same
-panel -- Figure 4's bottom row for three hand-picked columns, and figure S13 for all twelve LB
-lineages at once.  The panel lives here so those two cannot drift apart, in the same way
-``cmn_scatter.scatter_panel`` holds the scatter panel of fig2 row 2 and figs S8-S11.  The
+panel -- Figure 4's bottom row and Figure S15's ten additional transitions.
+The panel lives here so those two cannot drift apart, in the same way
+``cmn_scatter.scatter_panel`` holds the scatter panel of fig2 row 2 and figs S10-S13.  The
 caches it reads are those of ``cmn_walksim`` (``curves`` goes through ``read_cache``).
 
 WHAT A PANEL SHOWS
 
-  solid    the LATENT correlation: the model's own effects, no measurement error anywhere.
-  dashed   the same walks re-measured with rank-matched published errors.
-  band     the 16-84% interval over walk x noise replicates of that noisy measurement.
+  curves   arithmetic means. Figures 4 and S15 show only the noisy mean (solid).
+           When both are shown, the latent mean is solid and the noisy mean is dashed.
+  band     noisy mean ± 1 population SD over pooled walk × noise replicates.
   stars    the MEASURED correlation, on the same |s|-ranked ladder as the curves.
 
 Two subsets are drawn per panel by default: the whole library, and the library minus its
 largest-|s| ancestral fraction.  Which fraction is the caller's business -- the pooled
-half-max edge p* of Table S5 (11.2%) for Limdi, whose effects run out to |s| = 0.65, and 2% for
+half-max edge p* of Table S5 (11.25%) for Limdi, whose effects run out to |s| = 0.65, and 2% for
 Couce, whose effects are compact enough that a
 10% cut reaches inside the bulk -- and it is named as a FRACTION, never as a column index.
 ``cmn_walksim.column_for`` then finds it in whatever ladder that cache happens to hold.
 
 SMOOTHING.  Curves are Gaussian-filtered along the step axis for display, with BOTH endpoints
-pinned to their raw values: t = 0 because r = 1 there by construction, and the last step
-because that is where the measured stars sit and where the plateau is read off.  This is
-cosmetic.  The step-to-step wiggle it removes is Monte-Carlo noise and nothing else -- splitting
-the walks into disjoint halves gives medians that disagree by 0.01-0.02 at exactly the steps
-where the kinks appear.  The honest fix is more walks, which means regenerating a cache, not
-editing a figure.
+pinned to their raw values. At t = 0 the latent r is 1, while measurement noise can lower
+the observed r. The last step is the plateau reference in LB. Smoothing reduces Monte Carlo
+noise only after computing the means and band edges at each step.
 
 A trace carrying a NaN is left alone: NaN is what a cache whose walks have run out of
 survivors looks like, and the filter would smear it across a whole kernel width.
@@ -101,7 +98,10 @@ def smooth(trace: np.ndarray) -> np.ndarray:
 
 
 def curves(path: str, last_time: int, fractions) -> dict:
-    """Median latent and observed traces plus the observed 16-84% band, for one cache.
+    """Mean latent and observed traces plus the observed mean ± 1 SD band for one cache.
+
+    Average latent correlations over walks and pool all walk × noise replicates for
+    observed correlations. Both summaries omit NaNs at each step. Use population SD.
 
     ``fractions`` are exclusion fractions, resolved to columns BY VALUE, so the returned
     arrays are already reduced to exactly the subsets asked for and in that order.  Nothing
@@ -116,16 +116,18 @@ def curves(path: str, last_time: int, fractions) -> dict:
     pooled = observed[:, :, : steps + 1, :].reshape(-1, steps + 1, len(columns))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", category=RuntimeWarning)
+        observed_mean = np.nanmean(pooled, axis=0)
+        observed_sd = np.nanstd(pooled, axis=0, ddof=0)
         return {
             "times": np.arange(steps + 1),
             "keys": [cut_key(fraction) for fraction in fractions],
             "surviving": np.isfinite(latent[:, :, 0]).sum(axis=0),
             "walks": latent.shape[0],
             "metadata": cache["metadata"],
-            "latent": smooth(np.nanmedian(latent, axis=0)),
-            "observed": smooth(np.nanmedian(pooled, axis=0)),
-            "lower": smooth(np.nanquantile(pooled, 0.16, axis=0)),
-            "upper": smooth(np.nanquantile(pooled, 0.84, axis=0)),
+            "latent": smooth(np.nanmean(latent, axis=0)),
+            "observed": smooth(observed_mean),
+            "lower": smooth(observed_mean - observed_sd),
+            "upper": smooth(observed_mean + observed_sd),
         }
 
 
@@ -228,8 +230,8 @@ def finish_axis(axis, last_time: int, *, xlabel="Fixed background mutations",
 def cut_legend(axis, fractions, colors=None, labels=None, **placement):
     """Colour key: which ancestral subset each band is.
 
-    Labelled by the retained percentage (``r_90%``) unless ``labels`` names each subset
-    (``("All", "Bulk")`` -> ``r_All``, ``r_Bulk``), for a cut that is not a round number.
+    Labelled by the retained percentage (``rho_90%``) unless ``labels`` names each subset
+    (``("All", "Bulk")`` -> ``rho_All``, ``rho_Bulk``), for a cut that is not a round number.
     """
     colors = colors or colors_for(len(fractions))
     if labels is None:
@@ -238,14 +240,14 @@ def cut_legend(axis, fractions, colors=None, labels=None, **placement):
         labels = [rf"\mathrm{{{label}}}" for label in labels]
     return axis.legend(
         [Line2D([], [], color=color, linewidth=2.7) for color in colors],
-        [rf"$r_{{{label}}}$" for label in labels],
+        [rf"$\rho_{{{label}}}$" for label in labels],
         loc="lower left", frameon=False, handlelength=2.0, labelspacing=0.35, **placement)
 
 
 def style_legend(axis, latent=True, **placement):
     """Style key: latent against noisy against measured.  Identical in every panel.
 
-    ``latent=False`` matches ``draw(..., latent=False)``: one solid simulated curve.
+    ``latent=False`` matches ``draw(..., latent=False)``: one solid mean with ±1 SD shading.
     """
     star = Line2D([], [], marker="*", linestyle="none",
                   markersize=np.sqrt(MEASURED_MARKER_AREA),
@@ -255,10 +257,10 @@ def style_legend(axis, latent=True, **placement):
                    Line2D([], [], color="#555555", linewidth=2.5,
                           linestyle=(0, (4.0, 2.4))),
                    star]
-        labels = ["Latent", "Noisy", "Measured"]
+        labels = ["Latent mean", "Noisy mean ± 1 SD", "Measured"]
     else:
         handles = [Line2D([], [], color="#555555", linewidth=2.7), star]
-        labels = ["Simulations", "Measured"]
+        labels = ["Simulated mean ± 1 SD", "Measured"]
     return axis.legend(handles, labels, loc="lower left", frameon=False,
                        handlelength=2.4, labelspacing=0.35, **placement)
 

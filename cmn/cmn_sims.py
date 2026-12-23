@@ -19,7 +19,7 @@ Cached sets shared by several figures (``cache/shared/``):
     nk_walks(N, K, reps)      NK, with cmn_nk.relax_nk_incremental
 
 p-spin and NK walks start from ``init_sigma(N)``, a random genotype of N spins drawn from the
-global np.random (seeded per walk). Used by figs S2, S7, S12, S14.
+global np.random (seeded per walk). Used by figs S2, S9, S14, S16.
 
 Landscapes are never stored: ``pspin_landscape`` and ``fgm_model`` rebuild them from the seed,
 and ``fgm_dfes`` recomputes an FGM walk's DFE at any step from its trajectory.

@@ -1,11 +1,11 @@
-r"""Figure S11: within-experiment Ascensao controls -- fig2 D in a second dataset.
+r"""Figure S13: within-experiment Ascensao controls -- fig2 D in a second dataset.
 
 Fig2 D is an isogenic control built from the Limdi assay's two reference channels.  The
 Ascensao release supports the same control by a different route: each strain in each
 experiment was fit twice, once per biological replicate, and replicate 1 against replicate 2
 is one genotype, one library and one condition with nothing between the two numbers but assay
 noise.  No evolution, so whatever decorrelation these panels show is measurement error, and it
-is what calibrates the ancestor-to-evolved panels of fig S10.
+is what calibrates the ancestor-to-evolved panels of fig S12.
 
     A  R (GHI)     B  R (MNO)
     C  L (GHI)     D  S (MNO)
@@ -28,10 +28,10 @@ Rows are keyed on ``gene_ID``, never on row position -- gene sets differ substan
 strains -- so the two indices are intersected per panel.  Nothing is clipped: each panel's
 limits are the envelope of its own data, which is why the four differ.
 
-Run from anywhere:  python code_figs/figS11_ascensao_controls.py
+Run from anywhere:  python code_figs/figS13_ascensao_controls.py
 Inputs:             data/data_ascensao/{I,O,H,M}{1,2}.csv, the per-replicate monoculture
                     tables read by ``cmn_exper.asencao_mono_series``
-Output:             figs_paper/figS11_ascensao_controls.pdf
+Output:             figs_paper/figS13_ascensao_controls.pdf
 """
 
 import os
@@ -101,7 +101,7 @@ def main():
         axes, panels, exclusions=SHALLOW_MAGNITUDE_EXCLUSIONS)
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    out_path = os.path.join(OUT_DIR, "figS11_ascensao_controls.pdf")
+    out_path = os.path.join(OUT_DIR, "figS13_ascensao_controls.pdf")
     fig.savefig(out_path, format="pdf", bbox_inches="tight")
     plt.close(fig)
 

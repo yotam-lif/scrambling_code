@@ -1,8 +1,8 @@
 r"""Shared loaders for the experimental DFE datasets (Couce, Ascensao, Limdi).
 
 One place to read and clean the raw experimental data, so every analysis script uses the
-same conventions instead of copy-pasting the file parsing. Used by fig2, fig4, figs S6,
-S8-S11 and S13, Tables S1-S4, and cmn_walksim (the published errors the simulated walks are
+same conventions instead of copy-pasting the file parsing. Used by fig2, fig4, figs S8,
+S10-S13 and S15, Tables S1-S4, and cmn_walksim (the published errors the simulated walks are
 re-measured with).
 
 The loaders return the data in the minimal cleaned form each analysis builds on; analysis-

@@ -66,10 +66,10 @@ ancestor *without* measurement-error convolution.  Two probe subsets are drawn p
 all probes (r100) and the probes surviving a cut of the largest-|s| ancestral effects,
 defined once from the noisy ancestral measurement and then held fixed.
 
-Panel D cuts at p* = 11.2%, the pooled half-max edge of the ten retained Limdi lineages, read
+Panel D cuts at p* = 11.25%, the pooled half-max edge of the ten retained Limdi lineages, read
 from Table S5 (row ``pooled``) -- the same cut as the Limdi panels of fig2.  Panel E cuts 2%,
 since the Couce effects are compact enough that a 10% cut would reach inside the bulk.  The
-subsets are labelled r_All and r_Bulk, as in fig2.  Both rank on |s| and drop the
+subsets are labelled rho_All and rho_Bulk, as in fig2.  Both rank on |s| and drop the
 LARGEST-magnitude fraction, not the signed effect.  Every cache carries a wider ladder than
 any one panel draws, and a panel names the FRACTION it wants rather than a column number, so
 a dot and the curve it sits on cannot come to mean different things.
@@ -77,11 +77,12 @@ a dot and the curve it sits on cannot come to mean different things.
 Curves are smoothed for display, both endpoints pinned to their raw values; the filter and
 the argument that it is cosmetic are in ``cmn/cmn_walkpanel.py``, which draws the panels.
 
-Only the noisy simulation is drawn, as a solid curve labelled "Simulations": rank-matched
+The solid curve is the arithmetic mean of the noisy simulations. Rank-matched
 measurement noise is added, each simulated mutation being assigned the published error of the
 empirical gene at its own effect rank, drawn fresh at every step for the endpoint and once per
 replicate for the ancestor.  The latent (noise-free) correlation is still in the caches but is
-not drawn, here or in figS13.  The band is the 16-84% interval over walk x noise replicates.
+not drawn, here or in figS15. The band is the mean ± 1 population SD, computed over
+pooled walk × noise replicates at each step, omitting NaNs.
 Filled stars are the measured correlations.
 
 Where the markers sit
@@ -89,7 +90,7 @@ Where the markers sit
 Panel D carries a t = 0 marker, E does not.  The t = 0 marker is the ISOGENIC CONTROL:
 the same genotype assayed twice, so nothing has fixed between the two measurements and the
 only thing separating them is the assay itself.  It is the ceiling the panel's curves start
-from -- the simulation asserts r = 1 at t = 0, and the control says what the measurement can
+from -- the latent simulation has r = 1 at t = 0, and the control says what the measurement can
 actually deliver there.  It is the ``REL606 green -> red`` pair of TableS1, recomputed here on
 the same |s|-ranked ladder as every other marker; it agrees with that table's columns,
 r_89 (the p* cut) included, to every printed digit.
@@ -119,8 +120,8 @@ the dots are plateau references placed where the curves have levelled off.
 
 The panels stop at different times.  The Couce cache holds a walk at its peak once it runs
 out of beneficial mutations, so all 500 walks contribute at every step.  The Limdi caches
-write NaN instead, so once walks start to peak the median is taken over a shrinking and
-increasingly atypical set of survivors and starts to rattle.  The Ara-1 walks peak after a
+write NaN instead, so once walks start to peak the mean and SD are computed over a shrinking
+and increasingly atypical set of survivors. The Ara-1 walks peak after a
 median of about 18 steps, so panel D's last few steps, out to 20, already run over fewer than
 all 500 walks.
 
@@ -224,8 +225,8 @@ FIT_JSON = cmn_walksim.FIT_JSON
 # Caches are located through the registry rather than by filename: the stems carry the
 # matched-gene and replicate counts, and no figure should have to track either.
 WALK_DIR = cmn_walksim.WALK_DIR
-# Panel D's cut, the pooled Limdi half-max edge p*.  Read as committed: the script that
-# produced this CSV (TableS5_limdi_half_max.py) is not in this repo.
+# Panel D's cut, the pooled Limdi half-max edge p*.  The CSV is made by
+# figS7_separating_bulk.py --write-table.
 HALF_MAX_TABLE = os.path.join(_REPO_ROOT, "data", "TableS5_limdi_half_max.csv")
 R_LABELS = ("All", "Bulk")
 OUT_DIR = os.path.join(_REPO_ROOT, "figs_paper")
@@ -691,7 +692,7 @@ PANELS = (
         "title": "ARA-1 (LB)",
         # The pooled half-max edge of -dr/dp over the ten retained Limdi lineages.
         "fractions": (0.00, limdi_half_max_cut()),
-        # These walks peak after a median of about 18 steps, so by 20 the median runs over a
+        # These walks peak after a median of about 18 steps, so by 20 the mean uses a
         # shrinking set of survivors; the frame is 20 by choice, and the console reports how
         # many walks are still going there.
         "display_steps": 20,
@@ -708,9 +709,7 @@ PANELS = (
     {
         "transition": "couce_0K_15K",
         "title": "ARA+2 (DM25)",
-        # Couce effects are compact, so this panel drops 2% -- TableS2's r_98 rung.  (fig2 F cuts
-        # its 0K -> 2K scatter at 3%; cmn_scatter's 2% SHALLOW_MAGNITUDE_EXCLUSIONS is the
-        # Ascensao figs S10-S11 cut.)
+        # The 2% Couce cut matches Figure 2F, Figure S15 and Table S2's r_98.
         "fractions": (0.00, 0.02),
         # Terminated walks are held at their peak, so all 500 contribute throughout.
         "display_steps": 35,
@@ -800,8 +799,8 @@ def control_ladder(pop, exclusions):
     only thing separating the two assays is measurement noise and no background mutation
     has fixed between them.  They are the ceiling every curve in the panel starts from --
     r = 1 is what the simulation asserts at t = 0, and these say what the assay itself can
-    actually deliver there.  Same pairing and ranked-|s| rule as TableS1, whose 0/5/10% and
-    p* (``r_89``) columns this reproduces exactly.
+    actually deliver there. The same pairing and ranked-|s| rule reproduce Table S1's
+    full-set (``r_100``) and bulk (``r_89``) correlations.
     """
     return empirical_ladder(("limdi_control", pop, None), exclusions)
 
@@ -880,7 +879,7 @@ def draw_dfe_panel(axis, effects, grid, canonical, heavy, config):
 def parameter_block(fit, heavy):
     """Fitted values only -- the colour matches the curve's legend entry."""
     lines = [rf"$n={int(round(fit['n']))}$", rf"$\sigma={fit['sigma']:.2f}$",
-             rf"$r={fit['r']:.2f}$"]
+             rf"$R={fit['r']:.2f}$"]
     if heavy:
         lines.append(rf"$\mu={fit['mu']:.2f}$")
     return "\n".join(lines)
@@ -1000,9 +999,8 @@ def build_autocorr_row(axes):
         print(f"  walks alive at t={last_time}: "
               f"{curves['surviving'][-1]}/{curves['walks']}")
 
-        # Every panel carries its own colour key, because D and E cut at different fractions.  The style key -- what solid, dashed and the stars mean,
-        # which is the same in both -- is stated once, in D, with D's colour key
-        # immediately to its right.
+        # D and E have different cuts and separate colour keys. D also carries the shared
+        # style key for the simulated mean, ±1 SD shading and measured stars.
         if panel["legend"] == "both":
             # Re-adding the style key as an artist keeps the second ``legend`` call on the
             # same axes from replacing it.  The colour key beside it cannot be placed yet --

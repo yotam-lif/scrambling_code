@@ -1,4 +1,4 @@
-r"""Figure S14: the DFE along adaptive walks, as waterfall plots at 0-100 % of the walk.
+r"""Figure S16: the DFE along adaptive walks, as waterfall plots at 0-100 % of the walk.
 
   A  p-spin, pure p = 2, N = 1500     B  NK, N = 2000, K = 8
   C  canonical FGM, n = 4             D  heavy-tailed FGM, n = 4
@@ -13,13 +13,13 @@ interactions or loci), so they need no rescaling.
 
 Simulations.  All walks are run here on the first call and cached (``cmn_simcache``): the p-spin
 and NK walks in cache/shared/ (``cmn_sims.pspin_walks``, ``cmn_sims.nk_walks``, shared with
-figS7 and figS2), the two FGM sets in cache/figS14_dfe_dynamics.pkl. Later calls load them;
+figS9 and figS2), the two FGM sets in cache/figS16_dfe_dynamics.pkl. Later calls load them;
 --refresh reruns them, --workers sets the number of processes. The FGM walks are
 ``Fisher.relax(revert=True)``: the genotype is binary, and a locus hit a second time is
 reverted. Their DFE at a step is recomputed from the trajectory (``cmn_sims.fgm_dfes``).
 Shared caches read: pspin_N1500_P2_reps10_float32_seed1.pkl and nk_N2000_K8_reps10_seed20261218.pkl.
 
-Output: figs_paper/figS14_dfe_dynamics.pdf
+Output: figs_paper/figS16_dfe_dynamics.pdf
 """
 import argparse
 import os
@@ -292,7 +292,7 @@ def main(refresh=False):
 
     out_dir = os.path.join("..", "figs_paper")
     os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, "figS14_dfe_dynamics.pdf")
+    out_path = os.path.join(out_dir, "figS16_dfe_dynamics.pdf")
     fig.savefig(out_path, format="pdf", bbox_inches=_content_bbox(fig, pad=0.2))
     print(f"Saved: {out_path}")
 

@@ -3,8 +3,8 @@ r"""Table S3: DFE autocorrelation across the Ascensao monoculture panel.
 
 The Ascensao analog of TableS1.  For every transition ``early -> late`` we ask how well a gene
 knockout's fitness effect measured in the EARLIER background predicts its effect in the LATER one,
-over the genes assayed in both, and report the Pearson ``r`` of the matched pairs on four nested
-subsets defined from the early side alone.  Data: Ascensao et al., "Quantifying the Adaptive
+over the genes assayed in both. Each row reports Pearson r for all matched genes and for
+the bulk defined by the first measurement. Data: Ascensao et al., "Quantifying the Adaptive
 Potential of a Nascent Bacterial Community" (github.com/joaoascensao/S-L-REL606-BarSeq).
 
 WHAT THE ROWS ARE.  Every MONOCULTURE experiment in the release -- one barcoded knockout library
@@ -51,7 +51,7 @@ E_U, 3.3219 = log2 10 for E_MNO, measured and strain-specific for E_GHI and E_PQ
 The genotypes are the LTEE Ara-2 ancestor REL606 and the two ecotypes S and L that diversified
 from it, so ``R -> S`` and ``R -> L`` are the ancestor-to-evolved transitions, eight in all.  The
 ``comparison`` column writes the ancestor as ``R``, not REL606: it sits beside S and L in every
-row label and in the figS11 panel titles, and the release's own spelling is kept in
+row label and in the figS13 panel titles, and the release's own spelling is kept in
 ``cmn_exper.ASENCAO_MONO``.  The CO-CULTURE experiments (C, D, F, V, W, X, Y -- one library against a wild-type majority,
 or at ecological equilibrium) are deliberately excluded: there the selection coefficients are
 measured against a different and changing background, so they are not the same observable.
@@ -73,13 +73,9 @@ experiment, replicate 1 against replicate 2 is a zero-evolution control measured
 conditions of that experiment: same genotype, same library, same medium, same flask regime,
 nothing between the two numbers but assay noise.
 
-That matters more here than it would in Limdi, because the assay quality varies enormously between
-experiments -- the control's own r_90 runs from 0.13 (L in DM25) to 0.84 (REL606 at 1:10 dilution).
-A single shared ceiling would be meaningless across that range.  ``f98``/``f95``/``f90`` therefore
-divide
-each row by the ANCESTOR's control IN ITS OWN EXPERIMENT: the ancestor is the side the nested
-subsets are defined from, and it is common to both transitions of an environment.  Each evolved
-strain's own control is a row too, so its reproducibility is visible rather than assumed.
+The ratio ``f98`` divides each row's bulk correlation by the ancestor's bulk correlation
+between replicates 1 and 2 in that same experiment. Each evolved strain's own control
+is also reported separately.
 
 MEASUREMENT DEPTH.  Every transition uses the authors' COMBINED two-replicate fit on BOTH sides --
 the same values as the .npy arrays the rest of this repo uses, and never a single replicate.  Every
@@ -87,50 +83,23 @@ control is necessarily two SINGLE replicates, because that is the only form a wi
 control can take.  This is not a column: it follows from the comparison, which is either
 "X rep1 vs rep2" (a control, replicate depth) or "R -> X" (a transition, combined depth).
 
-That asymmetry biases ``f98``/``f95``/``f90`` in a known direction, and it is worth being explicit about
-it.  A combined fit is less noisy than one replicate -- by Spearman-Brown its reliability is
-2r/(1+r) against a single replicate's r -- so each transition is divided by a ceiling noisier than
-itself, which makes f GENEROUS: it overstates how much of the DFE survived.  The transitions
-collapse to f90 ~ 0 regardless, so the finding is safe against a bias that works in its favour.
-This was checked directly rather than assumed: recomputing the transitions at single-replicate
-depth, averaged over all cross-replicate pairings so they are exactly noise-matched to the
-controls, moves r_90 by at most ~0.02 (e.g. R -> S in DM25 goes -0.067 to -0.044, in glucose
--0.048 to -0.051) and changes no conclusion.  Those rows are not carried in the table; only
-combined-to-combined transitions are.
+The denominator of ``f98`` uses single replicates, which can be noisier than the combined
+fits used for transitions. This can inflate the ratio.
 
 GENE MATCHING.  Genes are matched on ``gene_ID`` (ECB_#####) through a pandas index intersection --
 never on row position, and never on gene_symbol.  This is not a formality: the gene sets genuinely
 differ between strains, with 3021 genes for REL606 in DM25 against 2361 for L in the same
 experiment, and they differ again between a replicate fit and the combined fit (the combined
 requires the gene to pass in both replicates).  The cache builder verifies before writing that
-gene_ID is unique and non-null in all 41 tables and that the gene_ID -> gene_symbol map has zero
+gene_ID is unique and present in all 41 tables and that the gene_ID -> gene_symbol map has zero
 conflicts across them, and value-checks every combined table against the existing .npy arrays
 (all match to max|diff| = 0).  Every row here prints the pair count it actually used.
 
-THE LADDER, AND WHAT ``cut`` MEANS.  Each row reports r four times, on nested subsets built by
-throwing away the largest-magnitude genes as measured in the EARLY background only:
-
-  r_100   every matched gene, nothing removed
-  r_98    the largest 2% of |early-side effect| removed
-  r_95    the largest 5% removed
-  r_90    the largest 10% removed
-
-    RANKED ON |s|, NOT ON s.  This ladder used to rank on the signed effect and drop the most
-    deleterious fraction, which kept the entire beneficial tail while trimming only the
-    deleterious one -- a one-sided subset.  Ranking on |s| drops the largest effects of either
-    sign, leaving a set symmetric about zero, and matches what ``cmn/cmn_scatter.py`` does in
-    fig2 row 2 and figs S8-S11 and what TableS1 and TableS2 now do.  Changing one and not the others
-    would have left three tables silently disagreeing about what "r_90" names.  The 2% rung
-    is extra here and has no counterpart in TableS1: it refines the top of the same ladder
-    rather than redefining it, so the shared rungs still mean exactly the same thing.
-
-The removal is by RANK, so the subsets are nested and equally sized across rows.  ``cut_98``,
-``cut_95`` and ``cut_90`` translate that rank back onto the effect scale: each is the ``|s|``
-threshold AT OR
-ABOVE which the cut threw genes away, so the subset kept is everything strictly inside it.  There
-is no ``cut_100`` because nothing is removed at that rung.  The column exists so the knife's
-position is visible in physical units, since a percentile is not a fixed value of |s| and moves
-from row to row.
+ALL AND BULK. Figures S12 and S13 report Pearson r over all matched pairs (r_100)
+and over the bulk (r_98). The bulk excludes the largest floor(0.02 × n) absolute effects
+in the first measurement, using the ancestor for transitions and the first replicate
+of each pair for controls. Stable sorting preserves input order for ties.
+``cut_98`` is the smallest excluded |s|, in per-generation units.
 
 THE WEIGHTED COLUMN, ``r_100_w``.  Exactly the pairs of ``r_100`` -- no gene is filtered out, by
 fitness effect or by anything else -- but each weighted by w = 1/(sigma_early^2 + sigma_late^2),
@@ -150,9 +119,7 @@ with sigma_s > 0.3% was excluded, which is 70% of the genes.  Decomposing on tha
     unweighted, sigma_s < 0.3% (897) .. 0.958
     weighted,   sigma_s < 0.3% (897) .. 0.987   <- the full Fig. 1E recipe
 
-Only the weight is adopted here; the noise filter is not, because filtering on sigma in BOTH
-backgrounds partly conditions on the late side (see below), which is the thing the ladder exists
-to avoid.
+The table uses the published weights without applying a separate error threshold.
 
 Adopting the weight sharpens the table rather than softening it.  Ceilings rise (E_SLR REL606
 0.747 -> 0.961, E_PQT 0.795 -> 0.970) while transitions fall (R -> S 0.314 -> 0.056 in DM25,
@@ -165,29 +132,12 @@ noise is the only thing separating the two numbers, so demoting it drives r towa
 TRANSITION it also strips the high-leverage tail that was holding r_100 up, leaving the bulk,
 which is uncorrelated.  Weighted and rank-based subsetting reach the same place by different doors.
 
-Read ``r_100_w`` against the control in its own block only: the weights differ from row to row, so
-it is even less comparable across rows than r_100 is.  There is deliberately no weighted f-column
--- f98/f95/f90 stay defined on the unweighted ladder, which is the table's primary result.
-
-Removing a rank rather than a fixed value is what makes this table commensurate with TableS1.
-Effects here are per GENERATION (multiply by ~6.64 for per-cycle), roughly an order of magnitude
-smaller than Limdi's per-cycle values -- Limdi's percentiles land near s = -0.25 where these land
-near s = -0.03 -- but Pearson r is scale-free and a rank is scale-free, so the two ladders mean the
-same thing despite the units.  An absolute cutoff would not transfer at all.
-
-NOISE-ONLY NULL.  Each experimental ``r_100/r_98/r_95/r_90`` is followed by ``r_*_null``, the expected
-raw correlation under ``Y_A = X + e_A`` and ``Y_E = X + e_E``: one numerically identical true
-effect ``X`` per gene, independent mean-zero Gaussian errors, and the published gene-specific
-``s_std`` on both sides.  For each gene, ``X`` is fitted as the inverse-variance weighted mean of
-the two observed effects.  The null columns are the median of 1,000 simulations that add fresh
-errors to BOTH endpoints and then rebuild the ancestor-ranked 100/98/95/90 subsets inside each
-simulation.  This is a forward expectation under no scrambling, not a disattenuated version of
-the experimental correlation.
+Read ``r_100_w`` against the control in its own block, since the weights differ by row.
+The ratio ``f98`` uses the unweighted bulk correlations.
 
     data/TableS3_ascensao_autocorr.csv
-    columns: experiment, media, description, comparison, n_100, r_100, r_100_null, r_100_w,
-             n_98, cut_98, r_98, r_98_null, n_95, cut_95, r_95, r_95_null,
-             n_90, cut_90, r_90, r_90_null, f98, f95, f90
+    columns: experiment, media, description, comparison, n_100, r_100, r_100_w,
+             n_98, cut_98, r_98, f98
 
 ``media`` and ``description`` are split because they are independent, and DM25 is why: it is the
 medium of THREE different experiments here -- E_SLR's 24 h cycle, E_PQT's 5-8 h cycle and E_U's
@@ -206,7 +156,6 @@ Run:
 """
 import argparse
 import csv
-import hashlib
 import itertools
 import os
 import sys
@@ -225,26 +174,15 @@ from cmn.cmn_exper import (  # noqa: E402
 
 OUT_CSV = os.path.join(DATA_DIR, "TableS3_ascensao_autocorr.csv")
 COLUMNS = ["experiment", "media", "description", "comparison",
-           "n_100", "r_100", "r_100_null", "r_100_w",
-           "n_98", "cut_98", "r_98", "r_98_null",
-           "n_95", "cut_95", "r_95", "r_95_null",
-           "n_90", "cut_90", "r_90", "r_90_null", "f98", "f95", "f90"]
+           "n_100", "r_100", "r_100_w",
+           "n_98", "cut_98", "r_98", "f98"]
 
-# Fractions of the EARLY (ancestor) side removed, LARGEST |effect| first, for the nested-subset
-# ladder.  Same RULE as TableS1_limdi_autocorr.py -- rank on |early effect|, drop the largest
-# fraction -- so the two tables are read the same way; this one adds a 2% rung that TableS1 does
-# not have, which only makes its ladder finer at the top, not different in kind.  Deliberately
-# duplicated rather than imported: figure/table scripts in this repo do not import one another
-# (shared loaders live in cmn/).
-TAIL_EXCLUSIONS = (0.00, 0.02, 0.05, 0.10)
+# Figures S12 and S13 use SHALLOW_MAGNITUDE_EXCLUSIONS in cmn_scatter.
+TAIL_EXCLUSIONS = (0.0, 0.02)
 # Genotype name as it appears in the ``comparison`` column.  The release spells the Ara-2 ancestor
-# REL606; "R" is what fits beside S and L in a row label and in the figS11 panel titles.  This is a
+# REL606; "R" is what fits beside S and L in a row label and in the figS13 panel titles.  This is a
 # display name only -- cmn_exper.ASENCAO_MONO keeps the release's own spelling.
 ECOTYPE_LABEL = {"REL606": "R"}
-# Rank on |s| and drop the largest, not on s dropping the most deleterious.  Changed together
-# with TableS1 and TableS2 so all three ladders, and the fig2/figs S8-S11 scatter panels they
-# annotate, partition identically; see RANKED ON |s| in TableS1_limdi_autocorr.py.
-EXCLUSION_MODE = "magnitude"
 
 
 def kept_indices(values, fraction):
@@ -263,11 +201,6 @@ def magnitude_cut(values, fraction):
     order = np.argsort(np.abs(values), kind="stable")
     return float(np.abs(values[order[values.size - removed]]))
 
-# Forward, two-ended noise-only null.  A fixed seed plus a row-specific stable hash makes every
-# value bit-for-bit reproducible while keeping random streams independent of row order.
-NULL_SIMULATIONS = 1000
-NULL_MASTER_SEED = 260820
-
 
 def pearson(a, b):
     """Pearson r over the entries finite in both a and b, plus the pair count."""
@@ -279,59 +212,16 @@ def pearson(a, b):
     return float(pearsonr(a[mask], b[mask])[0]), n
 
 
-def _null_seed(label):
-    """Stable uint64 seed for one row label; unlike Python's ``hash``, stable across processes."""
-    payload = f"{NULL_MASTER_SEED}:{label}".encode("utf-8")
-    return int.from_bytes(hashlib.blake2b(payload, digest_size=8).digest(), "little")
-
-
-def noise_only_null_ladder(a, a_err, b, b_err, seed):
-    r"""Median r from a forward null with independent Gaussian noise on BOTH endpoints.
-
-    Under no scrambling each gene has one shared effect ``X_i``.  Its fitted value is the
-    inverse-variance weighted mean of the two observed measurements.  Each of
-    ``NULL_SIMULATIONS`` simulations draws a new early measurement around ``X_i`` using that
-    gene's early-side error and a new late measurement using its late-side error.  The
-    100/98/95/90
-    subsets are rebuilt from the SIMULATED early side, so the null includes noise in the endpoint
-    used for selection as well as noise in the endpoint being predicted.
-
-    Returns the median simulated r and retained count for each fraction in ``TAIL_EXCLUSIONS``.
-    """
-    a, a_err, b, b_err = (np.asarray(v, dtype=float) for v in (a, a_err, b, b_err))
-    mask = (np.isfinite(a) & np.isfinite(b) & np.isfinite(a_err) & np.isfinite(b_err)
-            & (a_err > 0.0) & (b_err > 0.0))
-    n = int(mask.sum())
-    if n < 3:
-        return [(np.nan, 0) for _ in TAIL_EXCLUSIONS]
-    a, a_err, b, b_err = a[mask], a_err[mask], b[mask], b_err[mask]
-    weight_a, weight_b = 1.0 / a_err ** 2, 1.0 / b_err ** 2
-    shared_effect = (weight_a * a + weight_b * b) / (weight_a + weight_b)
-
-    rng = np.random.default_rng(seed)
-    simulated_r = np.full((NULL_SIMULATIONS, len(TAIL_EXCLUSIONS)), np.nan, dtype=float)
-    retained_counts = [n - int(np.floor(frac * n)) for frac in TAIL_EXCLUSIONS]
-    for simulation in range(NULL_SIMULATIONS):
-        sim_a = shared_effect + rng.normal(size=n) * a_err
-        sim_b = shared_effect + rng.normal(size=n) * b_err
-        for column, frac in enumerate(TAIL_EXCLUSIONS):
-            kept = kept_indices(sim_a, frac)
-            simulated_r[simulation, column], _ = pearson(sim_a[kept], sim_b[kept])
-
-    medians = np.nanmedian(simulated_r, axis=0)
-    return [(float(medians[i]), retained_counts[i]) for i in range(len(TAIL_EXCLUSIONS))]
-
-
 def matched(early, late):
     """Values of two strains over the genes measured in BOTH, matched by gene_ID.
 
     Each argument is the ``(s, s_std)`` pair the loader returns.  The intersection is the whole
     point: the two strains' gene sets differ by hundreds of genes, so anything positional would
-    silently pair different genes.  Returns ``(a, a_err, b, b_err)`` in a common, sorted gene
-    order; the ladder uses the values alone and only ``r_100_w`` touches the errors.
+    silently pair different genes. Return (a, a_err, b, b_err) in first-measurement
+    order, as in Figures S12 and S13, so ties at the bulk threshold break identically.
     """
     (a, a_err), (b, b_err) = early, late
-    idx = a.index.intersection(b.index).sort_values()
+    idx = a.index.intersection(b.index)
     return (a.loc[idx].to_numpy(float), a_err.loc[idx].to_numpy(float),
             b.loc[idx].to_numpy(float), b_err.loc[idx].to_numpy(float))
 
@@ -360,34 +250,19 @@ def inverse_variance_pearson(a, a_err, b, b_err):
     return (float((w * dx * dy).sum() / denom) if denom > 0 else np.nan), n
 
 
-def ancestor_exclusion_ladder(a, a_err, b, b_err, null_seed=None):
-    """``r`` on nested subsets built by removing the largest-|EARLY effect| pairs.
-
-    For each fraction in ``TAIL_EXCLUSIONS`` the ``floor(frac * n)`` matched pairs with the
-    largest ``|early effect|`` are dropped and r is recomputed on the rest.  Only ``a`` enters
-    the exclusion -- never ``b``, the side being predicted -- so the subsets never condition on
-    the outcome, and because a fixed fraction is removed by rank they are nested and equally
-    sized across rows regardless of how different the two experiments' effect scales are.
-    ``cut`` is the ``|s|`` threshold at or above which pairs were dropped.
-    """
-    a, a_err, b, b_err = (np.asarray(v, dtype=float) for v in (a, a_err, b, b_err))
+def ancestor_exclusion_ladder(a, b):
+    """Pearson r over finite pairs and the 98% bulk ranked by |a|, as in S12 and S13."""
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     m = np.isfinite(a) & np.isfinite(b)
-    a, a_err, b, b_err = a[m], a_err[m], b[m], b_err[m]
-    if null_seed is None:
-        null_results = [(np.nan, 0) for _ in TAIL_EXCLUSIONS]
-    else:
-        null_results = noise_only_null_ladder(a, a_err, b, b_err, null_seed)
+    a, b = a[m], b[m]
     ladder = []
-    for null_column, frac in enumerate(TAIL_EXCLUSIONS):
+    for frac in TAIL_EXCLUSIONS:
         kept = kept_indices(a, frac)
         r, n = pearson(a[kept], b[kept])
-        r_null, n_null = null_results[null_column]
         ladder.append({
             "pct": int(round(100 * (1.0 - frac))),
             "n": n,
             "r": r,
-            "r_null": r_null,
-            "n_null": n_null,
             "cut": magnitude_cut(a, frac),
         })
     return ladder
@@ -409,16 +284,13 @@ def make_row(experiment, media, description, comparison, kind, pairs):
     every control is replicate-vs-replicate.  See MEASUREMENT DEPTH in the docstring.
     """
     a, a_err, b, b_err = pairs
-    ladder = ancestor_exclusion_ladder(
-        a, a_err, b, b_err, _null_seed(f"{experiment}:{comparison}"))
+    ladder = ancestor_exclusion_ladder(a, b)
     r_w, n_w = inverse_variance_pearson(a, a_err, b, b_err)
     row = {"experiment": experiment, "media": media, "description": description,
            "comparison": comparison, "kind": kind, "r_100_w": r_w, "n_100_w": n_w}
     for step in ladder:
         row[f"r_{step['pct']}"] = step["r"]
-        row[f"r_{step['pct']}_null"] = step["r_null"]
         row[f"n_{step['pct']}"] = step["n"]
-        row[f"n_{step['pct']}_null"] = step["n_null"]
         row[f"cut_{step['pct']}"] = step["cut"]
     return row
 
@@ -457,7 +329,7 @@ def build_rows():
 
 
 def attach_ceilings(rows):
-    """Add f98/f95/f90: each row over the ANCESTOR's control in the SAME experiment, same depth.
+    """Divide bulk r by the ancestor's bulk replicate correlation for that experiment.
 
     Per-experiment by construction -- there is no shared ceiling in this panel and there should
     not be one, since assay quality varies several-fold between experiments.  A control row
@@ -469,9 +341,7 @@ def attach_ceilings(rows):
             ceilings[row["experiment"]] = row
     for row in rows:
         ceil = ceilings.get(row["experiment"])
-        for level in (98, 95, 90):
-            row[f"f{level}"] = (row[f"r_{level}"] / ceil[f"r_{level}"]
-                                if ceil is not None else np.nan)
+        row["f98"] = row["r_98"] / ceil["r_98"] if ceil is not None else np.nan
     return rows
 
 
@@ -483,16 +353,9 @@ def write_table(rows, out_csv):
         for row in rows:
             writer.writerow([row["experiment"], row["media"], row["description"],
                              row["comparison"], row["n_100"], f"{row['r_100']:.4g}",
-                             f"{row['r_100_null']:.4g}",
                              f"{row['r_100_w']:.4g}",
                              row["n_98"], f"{row['cut_98']:.4g}", f"{row['r_98']:.4g}",
-                             f"{row['r_98_null']:.4g}",
-                             row["n_95"], f"{row['cut_95']:.4g}", f"{row['r_95']:.4g}",
-                             f"{row['r_95_null']:.4g}",
-                             row["n_90"], f"{row['cut_90']:.4g}", f"{row['r_90']:.4g}",
-                             f"{row['r_90_null']:.4g}",
-                             f"{row['f98']:.4g}", f"{row['f95']:.4g}",
-                             f"{row['f90']:.4g}"])
+                             f"{row['f98']:.4g}"])
 
 
 def parse_args(argv):
@@ -506,17 +369,11 @@ def main(argv=None):
     rows = attach_ceilings(build_rows())
     write_table(rows, args.out)
 
-    print("\nnested subsets: the largest 0% / 2% / 5% / 10% of |EARLY-side effect| removed, "
-          "late side free")
-    print("cut = the |s| threshold at or above which early-side genes were dropped")
-    print("controls are replicate 1 vs replicate 2 of one strain in ONE experiment -- zero")
-    print("evolution, so f98/f95/f90 divide by the ANCESTOR's control in that same experiment")
+    print("Bulk excludes the largest 2% of |ancestor or first replicate effect|.")
     print("effects are per GENERATION (x6.64 for per-cycle); genes matched on gene_ID")
     header = (f"{'exp':<6}{'media':<16}{'description':<25}{'comparison':<20}"
-              f"{'n_100':>7}{'r_100':>8}{'null':>8}{'r_100_w':>9}"
-              f"{'n_98':>7}{'cut_98':>9}{'r_98':>8}{'null':>8}{'f98':>8}"
-              f"{'n_95':>7}{'cut_95':>9}{'r_95':>8}{'null':>8}{'f95':>8}"
-              f"{'n_90':>7}{'cut_90':>9}{'r_90':>8}{'null':>8}{'f90':>8}")
+              f"{'n_100':>7}{'r_100':>8}{'r_100_w':>9}"
+              f"{'n_98':>7}{'cut_98':>9}{'r_98':>8}{'f98':>8}")
     print()
     print(header)
     print("-" * len(header))
@@ -527,14 +384,10 @@ def main(argv=None):
         last = row["experiment"]
         print(f"{row['experiment']:<6}{row['media']:<16}{row['description']:<25}"
               f"{row['comparison']:<20}"
-              f"{row['n_100']:>7}{row['r_100']:>8.3f}{row['r_100_null']:>8.3f}"
+              f"{row['n_100']:>7}{row['r_100']:>8.3f}"
               f"{row['r_100_w']:>9.3f}"
               f"{row['n_98']:>7}{row['cut_98']:>9.4f}{row['r_98']:>8.3f}"
-              f"{row['r_98_null']:>8.3f}{row['f98']:>8.3f}"
-              f"{row['n_95']:>7}{row['cut_95']:>9.4f}{row['r_95']:>8.3f}"
-              f"{row['r_95_null']:>8.3f}{row['f95']:>8.3f}"
-              f"{row['n_90']:>7}{row['cut_90']:>9.4f}{row['r_90']:>8.3f}"
-              f"{row['r_90_null']:>8.3f}{row['f90']:>8.3f}")
+              f"{row['f98']:>8.3f}")
 
     short = [r for r in rows if r["n_100_w"] < r["n_100"]]
     if short:
@@ -551,34 +404,28 @@ def main(argv=None):
     for (c1, l1), (c2, l2) in itertools.combinations(anc, 2):
         pairs = matched(cmn_exper.asencao_mono_series(l1, errors=True),
                         cmn_exper.asencao_mono_series(l2, errors=True))
-        lad = ancestor_exclusion_ladder(*pairs)
+        lad = ancestor_exclusion_ladder(pairs[0], pairs[2])
         print(f"  {c1:<24} vs {c2:<24} n={lad[0]['n']:>5} "
               f"r_100={lad[0]['r']:+.3f}  r_100_w={inverse_variance_pearson(*pairs)[0]:+.3f}  "
-              f"r_98={lad[1]['r']:+.3f}  r_95={lad[2]['r']:+.3f}  r_90={lad[3]['r']:+.3f}")
+              f"r_98={lad[1]['r']:+.3f}")
 
     # E_SLR's REL606 and E_U are the same genotype in the same medium, measured as two separate
     # experiments -- the one true zero-evolution pair in the panel at COMBINED depth.
     pairs = matched(cmn_exper.asencao_mono_series("R", errors=True),
                     cmn_exper.asencao_mono_series("U", errors=True))
-    lad = ancestor_exclusion_ladder(*pairs)
+    lad = ancestor_exclusion_ladder(pairs[0], pairs[2])
     print(f"\ncombined-depth zero-evolution check -- E_SLR REL606 vs E_U REL606 (same medium, "
           f"separate experiment):\n  n={lad[0]['n']}  r_100={lad[0]['r']:+.3f}  "
           f"r_100_w={inverse_variance_pearson(*pairs)[0]:+.3f}  "
-          f"r_98={lad[1]['r']:+.3f}  r_95={lad[2]['r']:+.3f}  r_90={lad[3]['r']:+.3f}")
+          f"r_98={lad[1]['r']:+.3f}")
 
     print("\nr_100          = Pearson r over every matched pair")
-    print(f"r_*_null       = median of {NULL_SIMULATIONS} forward simulations under Y_A = X + e_A and")
-    print("                 Y_E = X + e_E, using the published per-gene errors on both sides;")
-    print("                 the 100/98/95/90 subsets are rebuilt from simulated Y_A each time")
     print("r_100_w        = the same pairs as r_100 -- NO genes filtered out -- but weighted by")
     print("                 w = 1/(sigma_early^2 + sigma_late^2), the authors' own weight")
     print("                 (analyses/corr_bw_envs/). Compare Fig 1E, which ALSO drops every")
     print("                 gene with sigma_s > 0.3%; that filter is not applied here")
-    print("r_98/r_95/r_90 = same, after removing the largest 2% / 5% / 10% of |EARLY-side")
-    print("                 effect|; the late side is never used to define the subset")
-    print("cut_98/95/90   = the rank cut put back on the effect scale: the |s| threshold at or")
-    print("                 above which early-side genes were thrown away, so the kept subset")
-    print("                 is everything strictly inside it.  Per generation.  No cut_100")
+    print("r_98           = unweighted Pearson r for the bulk")
+    print("cut_98         = smallest excluded |s| in the first measurement")
     print("description    = (dilution factor)/(transfer interval), and what that does to the")
     print("                 growth cycle.  ALL FIVE experiments are serial dilutions -- none is")
     print("                 a chemostat.  'full cycle' = carbon runs out and the culture sits in")
@@ -590,7 +437,7 @@ def main(argv=None):
     print("comparison     = 'X rep1 vs rep2' is a control (one strain against itself, replicate")
     print("                 depth); 'R -> X' is a transition (combined fits on both sides).")
     print("                 R = REL606, the Ara-2 ancestor of the S and L ecotypes")
-    print("f98/f95/f90    = r as a fraction of the ANCESTOR's control in the SAME experiment")
+    print("f98            = r_98 divided by the ancestor control's r_98 in this experiment")
     print(f"\nSaved {args.out}")
 
 

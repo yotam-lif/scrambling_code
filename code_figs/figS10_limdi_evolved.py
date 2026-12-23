@@ -1,4 +1,4 @@
-r"""Figure S8: ancestor-to-evolved Limdi scatters -- four replicates of fig2 E.
+r"""Figure S10: ancestor-to-evolved Limdi scatters -- four replicates of fig2 E.
 
 Fig2 E pairs each knockout's effect in the REL607 ancestor against its effect in the 50K
 ARA+2 clone.  This figure repeats that comparison for four further LTEE populations, two from
@@ -10,13 +10,13 @@ each ancestor, so the collapse of the correlation is not read off a single linea
 Titles read ``<population> (LB), 0K -> 50K``, matching fig2 E.  The 0K ancestor on the x axis
 is NOT the same in both rows -- REL607 founds the Ara+ populations and REL606 the Ara- -- so the
 panel key above is the record of which, and the caption should say so.  Read against fig
-S9, whose panels are the same libraries measured twice with no evolution in between, the drop
+S11, whose panels are the same libraries measured twice with no evolution in between, the drop
 from r ~ 0.95-0.98 there to what these panels show is epistasis rather than assay noise.
 
 Panels are drawn by the same code as fig2 row 2 (``cmn/cmn_scatter.py``): a hexagonal map of
 the fraction of mutants per bin on a per-panel log scale, the identity line, an outlined
-near-neutral bulk, and Pearson r over every pair (r_All) and again after dropping the largest
-p* of |ancestral effect| (r_Bulk) -- the pooled Limdi half-max edge from Table S5, the same cut
+near-neutral bulk, and Pearson rho over every pair (rho_All) and again after dropping the largest
+p* of |ancestral effect| (rho_Bulk) -- the pooled Limdi half-max edge from Table S5, the same cut
 as fig2 D-E.  The exclusion is defined only from the x (ancestral) measurement and
 never from y, so the retained subset is not conditioned on the outcome whose correlation is
 reported, and ranking on |s| keeps it symmetric about zero.
@@ -31,9 +31,9 @@ diagonal.  The four therefore differ slightly at the top -- ARA+6 alone carries 
 s = +0.125.  Points below the floor are hidden only; they still count toward the densities and
 the Pearson r.
 
-Run from anywhere:  python code_figs/figS8_limdi_evolved.py
+Run from anywhere:  python code_figs/figS10_limdi_evolved.py
 Inputs:             data/data_limdi/, data/TableS5_limdi_half_max.csv
-Output:             figs_paper/figS8_limdi_evolved.pdf
+Output:             figs_paper/figS10_limdi_evolved.pdf
 """
 
 import os
@@ -100,7 +100,7 @@ def main():
                                           exclusions=(0.0, limdi_half_max_cut()))
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    out_path = os.path.join(OUT_DIR, "figS8_limdi_evolved.pdf")
+    out_path = os.path.join(OUT_DIR, "figS10_limdi_evolved.pdf")
     fig.savefig(out_path, format="pdf", bbox_inches="tight")
     plt.close(fig)
 

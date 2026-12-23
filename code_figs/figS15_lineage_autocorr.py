@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Figure S13: the autocorrelation panel of Figure 4, for every lineage it does not draw.
+r"""Figure S15: the autocorrelation panel of Figure 4, for every lineage it does not draw.
 
 Figure 4 shows two autocorrelation panels, chosen because each has a fitted ancestral DFE drawn
 above it: REL606 -> Ara-1 and the Couce 0K -> 15K span.  This sheet is the same panel for the
@@ -28,16 +28,17 @@ TITLES.  The registry label: the population and the medium, ``ARA-3 (LB)``, and 
 panel its interval too, ``ARA+2 2K→15K (DM25)``.  The ancestor is not named on the sheet (the
 caption gives it).
 
-LEGEND.  One boxed key for the whole sheet, in the two empty cells of the last row: simulations /
-measured, then r_All / r_Bulk as fig2 and Figure 4 name the subsets.  Figure 4 keeps its keys
+LEGEND.  One boxed key for the whole sheet, in the two empty cells of the last row: simulated
+mean ± 1 SD / measured, then rho_All / rho_Bulk as fig2 and Figure 4 name the subsets. Figure 4 keeps its keys
 inside a panel, but at four panels to a row there is no corner of a panel the curves leave
 free.  One key serves every row because the subsets are named, not
-numbered: r_Bulk is the p* cut in LB and the 2% cut in DM25, in the same colour either way,
+numbered: rho_Bulk is the p* cut in LB and the 2% cut in DM25, in the same colour either way,
 and the caption gives both fractions.
 
 WHAT EACH PANEL DRAWS.  Figure 4's bottom row, through the same ``cmn_walkpanel.draw``: the
-solid curve is the simulated walks re-measured with rank-matched published errors, the band
-their 16-84% interval, and the stars are measured.  As in Figure 4, the latent (noise-free)
+solid curve is the arithmetic mean of walks re-measured with rank-matched published errors.
+The band is the mean ± 1 population SD over pooled walk × noise replicates at each step,
+omitting NaNs. Stars are measured correlations. As in Figure 4, the latent (noise-free)
 correlation is not drawn; it is still in the caches.
 
 WHERE THE STARS SIT.  The t = 0 star is the ISOGENIC control -- one library against its own
@@ -55,16 +56,16 @@ many mutations fixed.
 The 2K -> 15K interval is short enough to sit inside the walk, so its star goes at the
 substitution count itself.
 
-SUBSETS.  Two per panel, as in Figure 4: the whole library (r_All), and the library minus its
-largest-|s| ancestral fraction (r_Bulk) -- in LB the pooled Limdi half-max edge p* from Table S5
-(also fig2 D-E and figs S8-S9); in DM25 2%, since the Couce effects are compact enough that a
+SUBSETS.  Two per panel, as in Figure 4: the whole library (rho_All), and the library minus its
+largest-|s| ancestral fraction (rho_Bulk) -- in LB the pooled Limdi half-max edge p* from Table S5
+(also fig2 D-E and figs S10-S11); in DM25 2%, since the Couce effects are compact enough that a
 10% cut would reach inside the bulk.
 
 Reads the walk caches in cache/shared/fgm_ht (``cmn_walksim``); a missing one is simulated on
 first use.
 
-Run from anywhere:  python code_figs/figS13_lineage_autocorr.py
-Output:             figs_paper/figS13_lineage_autocorr.pdf
+Run from anywhere:  python code_figs/figS15_lineage_autocorr.py
+Output:             figs_paper/figS15_lineage_autocorr.pdf
 """
 
 import os
@@ -105,7 +106,7 @@ DISPLAY = {
 }
 
 # Frame reaching below zero rather than clipping a star off the bottom of the sheet.  r = 1 is
-# still where every curve starts and r = 0 is still no correlation left, so the scale is read
+# the latent starting value and r = 0 is no correlation left, so the scale is read
 # against the same two landmarks Figure 4 uses.
 Y_LIMITS = (-0.1, 1.0)
 
@@ -271,7 +272,7 @@ def build(path):
 
 
 def main():
-    build(os.path.join(OUT_DIR, "figS13_lineage_autocorr.pdf"))
+    build(os.path.join(OUT_DIR, "figS15_lineage_autocorr.pdf"))
 
 
 if __name__ == "__main__":
