@@ -10,7 +10,7 @@ effects (DFE) is scrambled along adaptive walks. Each figure and table has one s
 ```
 cmn/                 shared library: models, simulation cache, data loaders, panels
 code_figs/           one script per paper figure or SI table
-  ext_svg/           hand-drawn SVG sources of the fig1, fig4 and figS1 schematics
+  ext_svg/           hand-drawn SVG sources for fig1 and the fig4 schematic
 data/                experimental inputs, source archives, and SI tables as CSV
 figs_paper/          the figure PDFs as used in the paper
 cache/               results of local runs: simulations and the FGM fits (not versioned; see below)
@@ -32,18 +32,20 @@ matplotlib, pandas, seaborn, cmasher, and PyMuPDF (`fitz`, used by fig1 and fig4
 
 ### SVG figures
 
-Save edits to the SVGs in `code_figs/ext_svg/` and run the corresponding Python
-script. It calls Inkscape in the background and writes the PDF to `figs_paper/`.
-Inkscape must be installed. No manual PDF export is needed.
+Figures 1 and 4 read the SVGs in `code_figs/ext_svg/`. Figures 3 and S1 generate
+temporary SVGs entirely in Python. All four scripts use Inkscape in the background
+to write PDFs to `figs_paper/`. Inkscape must be installed.
 
 ```sh
 python code_figs/fig1_overview.py
-python code_figs/figS1_nk_blocks.py
+python code_figs/fig3_scrambling_explanation.py
 python code_figs/fig4_autocorrelation.py
+python code_figs/figS1_nk_blocks.py
 ```
 
 Fig. 4 refreshes its schematic when the SVG is newer and assembles the full figure.
-Fig. 3 generates its own temporary SVG in Python and ignores any saved SVG copy.
+To change S1, edit the drawing functions in `figS1_nk_blocks.py`. Pass `--png`
+to export a 300 dpi preview alongside the PDF.
 
 ### Simulations and the cache
 
@@ -99,7 +101,7 @@ for the source records and the meaning of the LB and DM25 dataset names.
 
 | Script | Produces | Simulations / inputs |
 |---|---|---|
-| `figS1_nk_blocks.py` | NK interaction-block schematic: loci on a ring with block B_a for K=4, and the block overlap m_ij. Exports the SVG with Inkscape; `--png` also writes a PNG. | `ext_svg/figS1_nk_blocks.svg` |
+| `figS1_nk_blocks.py` | NK interaction-block schematic. Python draws the ring, the block B_a for K=4, and the shared blocks for two pairs of loci. | none |
 | `figS2_nk_pspin_scramble.py` | Collapse of the log subset-DFE autocorrelation. Top: p-spin with p=2 (N=2000, 1000), p=3 (N=500), p=4 (N=300). Bottom: NK with K=4…64. Each set has 10 walks except p=4, which has 5. Anchored at t₀ = 0% and 75%. | shared p-spin and NK walks |
 | `figS3_fgm_pearson_validation.py` | Mean simulated and theoretical FGM Pearson correlations versus walk progress (%), for n = 4, 8, 16, 32 (1000 walks each). | `cache/figS3_…pkl` |
 | `figS4_fgm_radial_scrambling.py` | FGM radial scrambling: CV² of the radius, its mean decay, the radial scrambling time from frozen-axis walks, and the final radius against the pool size. | `cache/figS4_…pkl` |
