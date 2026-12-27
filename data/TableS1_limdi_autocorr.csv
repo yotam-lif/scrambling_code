@@ -1,0 +1,27 @@
+dataset,transition,kind,n_fixed_mut,n_100,r_100,r_100_w,n_89,cut_89,r_89,excluded
+Limdi rep,REL606 green -> red,control,0,3499,0.9526,0.9527,3106,0.06819,0.5965,
+Limdi rep,REL607 green -> red,control,0,3509,0.9661,0.9613,3115,0.08263,0.6676,
+Limdi rep,Ara-1 green -> red,control,0,3523,0.9389,0.954,3127,0.07743,0.6401,
+Limdi Ara-1,REL606 -> Ara-1,evolved,1100,3441,0.8686,0.7803,3054,0.05871,0.2388,
+Limdi rep,Ara-2 green -> red,control,0,3445,0.8789,0.9823,3058,0.04042,0.5331,sweeping mutants bias assay
+Limdi Ara-2,REL606 -> Ara-2,evolved,1000,3361,0.5317,0.179,2983,0.05903,-0.05127,sweeping mutants bias assay
+Limdi rep,Ara-3 green -> red,control,0,3349,0.981,0.971,2973,0.1275,0.8266,
+Limdi Ara-3,REL606 -> Ara-3,evolved,800,3230,0.891,0.7726,2867,0.06793,0.2523,
+Limdi rep,Ara-4 green -> red,control,0,3388,0.9692,0.9663,3007,0.07261,0.5876,
+Limdi Ara-4,REL606 -> Ara-4,evolved,1300,3309,0.8965,0.809,2937,0.05724,0.2392,
+Limdi rep,Ara-5 green -> red,control,0,3479,0.9628,0.963,3088,0.06613,0.6947,
+Limdi Ara-5,REL606 -> Ara-5,evolved,90,3411,0.9054,0.8166,3028,0.0553,0.26,
+Limdi rep,Ara-6 green -> red,control,0,3447,0.9678,0.9576,3060,0.05296,0.6728,
+Limdi Ara-6,REL606 -> Ara-6,evolved,90,3366,0.812,0.7302,2988,0.05871,0.2642,
+Limdi rep,Ara+1 green -> red,control,0,3353,0.9791,0.9776,2976,0.06193,0.7423,
+Limdi Ara+1,REL607 -> Ara+1,evolved,125,3288,0.8892,0.7908,2919,0.0754,0.1911,
+Limdi rep,Ara+2 green -> red,control,0,3448,0.9739,0.9699,3061,0.07503,0.7311,
+Limdi Ara+2,REL607 -> Ara+2,evolved,70,3376,0.8862,0.7615,2997,0.07431,0.2346,
+Limdi rep,Ara+3 green -> red,control,0,3479,0.9743,0.9704,3088,0.1217,0.7391,
+Limdi Ara+3,REL607 -> Ara+3,evolved,1800,3395,0.8679,0.7537,3014,0.07458,0.2062,
+Limdi rep,Ara+4 green -> red,control,0,3419,0.8936,0.958,3035,0.2544,0.6745,poor technical replicates
+Limdi Ara+4,REL607 -> Ara+4,evolved,70,3318,0.7287,0.6716,2945,0.07468,0.1021,poor technical replicates
+Limdi rep,Ara+5 green -> red,control,0,3400,0.9708,0.9724,3018,0.06992,0.6351,
+Limdi Ara+5,REL607 -> Ara+5,evolved,80,3346,0.8884,0.7685,2970,0.07215,0.1883,
+Limdi rep,Ara+6 green -> red,control,0,3521,0.9633,0.9699,3125,0.1514,0.78,
+Limdi Ara+6,REL607 -> Ara+6,evolved,2600,3373,0.82,0.6594,2994,0.07196,0.1099,

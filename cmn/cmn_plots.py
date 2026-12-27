@@ -1,4 +1,4 @@
-r"""Subset-DFE panels shared by fig2 row 1 (experiment) and fig S12 (simulations).
+r"""Subset-DFE panels shared by fig2 row 1 (experiment) and fig S14 (simulations).
 
 Each row of either figure shows one transition t1 -> t2 three ways:
 
@@ -8,9 +8,10 @@ Each row of either figure shows one transition t1 -> t2 three ways:
       where those same knockouts land at the other time on a raised back layer, and the full
       DFE there as a line (:func:`create_overlapping_dfes`),
 
-each titled ``<population>, <from> -> <to>`` with an enlarged arrow (:func:`arrow_title`).
-The experimental and simulated rows differ only in their data, their histogram rules and how
-wide the neutral band is, which are all arguments.
+In fig2 each row is titled ``<population>, <from> -> <to>`` with an enlarged arrow
+(:func:`arrow_title`); fig S14 has no panel titles. The experimental and simulated rows differ
+only in their data, their histogram rules and how wide the neutral band is, which are all
+arguments. ``FATE_COLORS`` is also used by fig S8, and ``arrow_title`` by ``cmn_scatter``.
 """
 
 import matplotlib as mpl

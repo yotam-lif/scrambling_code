@@ -1,3 +1,26 @@
+"""Fisher's Geometric Model: the SSWM walk (class ``Fisher``) and the analytic DFE.
+
+The walk
+--------
+``Fisher(n, sigma, m, random_state)`` draws a pool of m mutation vectors delta^i once, and
+starts at r_0 = (sqrt(n), 0, ..., 0). The fitness is w(r) = exp(-|r|^2), and the DFE at r
+is the raw fitness difference w(r + step_i) - w(r) of every locus i. ``relax`` runs an SSWM
+walk: at each step a beneficial locus is taken with probability proportional to its effect,
+until no locus is beneficial (or ``max_steps``).
+
+What a locus contributes when it is chosen a second time is set by ``relax(revert=...)``:
+
+  revert=False (default)  the pool is drawn with replacement: a locus chosen again adds
+                          delta^i again, so r = sum_i k_i delta^i with any k_i >= 0.
+  revert=True             the genotype is binary, tau_i in {0, 1}: a locus already mutated
+                          contributes -delta^i (the mutation is reverted), so
+                          r = r_0 + sum_i tau_i delta^i. The DFE of a mutated locus is then
+                          the effect of reverting it. This is the convention of the older
+                          stored FGM walks, which negated delta^i after each substitution.
+
+Either way ``self.deltas`` is left as drawn; with revert=True the signed steps are kept in
+``self.steps``.
+"""
 import numpy as np
 from numpy.polynomial.hermite import hermgauss
 from scipy.stats import ncx2, norm
@@ -7,11 +30,10 @@ _FITNESS_ERROR_NODES, _FITNESS_ERROR_WEIGHTS = hermgauss(20)
 
 class Fisher:
     """
-    Fisher Geometric Model with Gaussian mutation steps and SSWM relaxation.
+    Fisher Geometric Model with a pre-sampled pool of mutation steps and SSWM relaxation.
 
-    In this version, the selection matrix S is represented only by its eigenvalues
-    (i.e., working in the diagonal basis). Both isotropic and anisotropic cases
-    are supported through the eigenvalue spectrum.
+    Isotropic selection, w(r) = exp(-|r|^2), optimum at the origin. Mutation steps are
+    Gaussian, or heavy-tailed (each Gaussian step divided by sqrt(2 Gamma(mu))).
 
     Attributes
     ----------
@@ -19,8 +41,12 @@ class Fisher:
         Dimensionality of phenotype space.
     sigma : float
         Standard deviation for Gaussian mutation steps.
+    m : int
+        Number of loci (pre-sampled mutation steps).
     deltas : numpy.ndarray
         Array of pre-sampled mutation steps of shape (m, n).
+    r : numpy.ndarray
+        Current phenotype; r_0 = (initial_radius or sqrt(n), 0, ..., 0).
     rng : numpy.random.Generator
         Random number generator for reproducibility.
     """
@@ -89,21 +115,8 @@ class Fisher:
         self.r = np.zeros(n)
         self.r[0] = np.sqrt(n) if initial_radius is None else float(initial_radius)
 
-    def _sample_semicircle(self, n, sigma):
-        """
-        Sample n values from the semicircle distribution on [-2*sigma, 2*sigma]:
-        density f(x) ∝ sqrt(4*sigma^2 - x^2) using rejection sampling.
-        """
-        radius = 2.0 * sigma
-        samples = []
-        while len(samples) < n:
-            x = self.rng.uniform(-radius, radius)
-            accept_prob = np.sqrt(radius**2 - x**2) / radius
-            if self.rng.uniform(0.0, 1.0) < accept_prob:
-                samples.append(x)
-        return np.array(samples)
-
     def compute_log_fitness(self, r):
+        """Log fitness: log w(r) = -|r|^2."""
         r = np.asarray(r, dtype=float)
         return - float(np.dot(r, r))
 
@@ -113,14 +126,15 @@ class Fisher:
         """
         return float(np.exp(self.compute_log_fitness(r)))
 
-    def compute_dfe(self, r):
+    def compute_dfe(self, r, steps=None):
         """
         Compute distribution of fitness effects at phenotype r.
-        Returns array of w(r + delta_i) - w(r) for each pre-sampled delta.
+        Returns array of w(r + delta_i) - w(r) for each pre-sampled delta (or for each row
+        of ``steps``, the signed steps of a walk with revert=True), for all loci at once.
         """
         r = np.asarray(r, dtype=float)
-        w0 = self.compute_fitness(r)
-        return np.array([self.compute_fitness(r + delta) - w0 for delta in self.deltas])
+        steps = self.deltas if steps is None else steps
+        return np.exp(-np.sum((r + steps) ** 2, axis=1)) - np.exp(-(r @ r))
 
     def compute_bdfe(self, dfe):
         """
@@ -142,24 +156,34 @@ class Fisher:
             probs = bdfe / len(bdfe)
         return int(self.rng.choice(b_ind, p=probs))
 
-    def relax(self, max_steps=10 ** 4):
+    def relax(self, max_steps=10 ** 4, revert=False):
         """
         Perform an adaptive walk using SSWM.
-        Returns list of chosen mutation indices, r history and dfe history.
+
+        revert : bool
+            False (default): a locus chosen again adds its delta again. True: the genotype
+            is binary and a locus chosen again is reverted (see the module docstring).
+
+        Returns list of chosen mutation indices, r history and dfe history. The dfe
+        history has one entry more than the flips when the walk ended at a peak.
         """
+        steps = self.deltas.copy() if revert else self.deltas
+        if revert:
+            self.steps = steps
         traj = [self.r.copy()]
         flips = []
         dfes = []
         for _ in range(max_steps):
-            dfe = self.compute_dfe(self.r)
+            dfe = self.compute_dfe(self.r, steps)
             dfes.append(dfe.copy())
             bdfe, b_ind = self.compute_bdfe(dfe)
             if len(b_ind) == 0:
                 break
             choice = self.sswm_choice(bdfe, b_ind)
             flips.append(choice)
-            self.r += self.deltas[choice]
-            # self.deltas[choice] = -1 * self.deltas[choice]
+            self.r += steps[choice]
+            if revert:
+                steps[choice] = -steps[choice]
             traj.append(self.r.copy())
         return flips, traj, dfes
 
@@ -167,7 +191,7 @@ class Fisher:
 # ──────────────────────────────────────────────────────────────────────────────
 # Analytic isotropic FGM distribution of fitness effects (DFE), in LOG-FITNESS.
 #
-# Derivation: Theory/fgm_dfe.tex and Tenaillon (2014, Theory/utility_of_fgm.pdf). A
+# Derivation: Theory/fgm_dfe.tex and Tenaillon (2014). A
 # genotype sits at radius r in an n-dimensional phenotype space with Gaussian fitness
 # w(x) = exp(-|x|^2 / 2). A mutation adds an isotropic step delta ~ N(0, sigma^2 I_n).
 # The SELECTION COEFFICIENT is the LOG-fitness ratio -- the additive coefficient that
@@ -184,6 +208,7 @@ class Fisher:
 # s in (-inf, r^2/2]: ONE-SIDED -- the deleterious tail is unbounded, so only the
 # beneficial reach (the data max) bounds r (from below at r_lo = sqrt(2*s_max)).
 # Three parameters: n (phenotypic dimension), sigma (mutation step s.d.), r (radius).
+# (This w has a 1/2 that the simulated walk of ``Fisher``, w = exp(-|r|^2), does not.)
 # (Earlier versions of this file fitted the fitness DIFFERENCE Delta; the data are
 # selection coefficients, so we fit log-fitness s. See Tenaillon eq for p(s).)
 # ──────────────────────────────────────────────────────────────────────────────

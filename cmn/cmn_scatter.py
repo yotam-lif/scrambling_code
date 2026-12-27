@@ -1,4 +1,4 @@
-r"""Paired-effect density panels shared by fig2 row 2 and figs S8-S11.
+r"""Paired-effect density panels shared by fig2 row 2 and figs S10-S13.
 
 The same panel is drawn eleven times across the paper -- once per pair of fitness-effect
 measurements of the same knockouts on two backgrounds (or on the same background twice, for
@@ -9,8 +9,8 @@ a control).  Every instance shows
     * a blue rectangle around the near-neutral bulk, its percentage hung off the upper-left
       corner on a leader (:func:`annotate_bulk`),
     * a dashed identity line and dotted zero axes,
-    * Pearson r over every pair (r_All) and again over the pairs whose x effect is smallest in
-      ABSOLUTE value (r_Bulk), hanging just below the y = 0 guide -- one partition per panel,
+    * Pearson rho over every pair (rho_All) and again over the pairs whose x effect is smallest in
+      ABSOLUTE value (rho_Bulk), hanging just below the y = 0 guide -- one partition per panel,
       dropping the pooled Limdi half-max edge p* (:func:`limdi_half_max_cut`) in the Limdi
       panels and a few percent in the more compact Couce and Ascensao ones, and
     * a panel-specific logarithmic density key, so singleton and peak bins use the same
@@ -18,6 +18,8 @@ a control).  Every instance shows
 
 so it lives here rather than being copied per figure.  :func:`finish_density_panel` applies
 everything after :func:`scatter_panel`, and :func:`draw_panel_grid` does both for a grid.
+Beyond those panels, :func:`apply_style`, :func:`limdi_half_max_cut`, ``R_LABELS`` and the
+band colours are also used by figs S14-S15 and ``cmn_walkpanel``.
 
 Excluding on |x| rather than on x alone is what makes the second r a statement about the
 near-neutral bulk.  Pearson r is dominated by whatever sits farthest from the origin, and in
@@ -119,7 +121,7 @@ INSET_LIMITS = (-0.05, 0.05)
 # Limdi panels cut at the pooled half-max edge p* of -dr/dp over the ten retained lineages,
 # read from Table S5 by :func:`limdi_half_max_cut`, rather than at a round 10%.
 HALF_MAX_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data",
-                              "exper", "TableS5_limdi_half_max.csv")
+                              "TableS5_limdi_half_max.csv")
 R_LABELS = ("All", "Bulk")
 
 # Lower limit of both axes in every Limdi and Couce panel; points below it are not drawn but
@@ -306,8 +308,8 @@ def draw_pearson_block(ax, correlations, loc="upper left", anchor=(0.02, 0.985),
     those points are precisely what the first number has and the second does not, so the pair
     of colours reads as which points went into each.
 
-    Each line is subscripted with the percentage retained (``r_90%``) unless ``labels`` gives
-    one name per line (``("All", "Bulk")`` -> ``r_All``, ``r_Bulk``), for a cut that is not a
+    Each line is subscripted with the percentage retained (``rho_90%``) unless ``labels`` gives
+    one name per line (``("All", "Bulk")`` -> ``rho_All``, ``rho_Bulk``), for a cut that is not a
     round number.
     """
     colors = (IDENTITY_COLOR, EXCLUDED_COLOR, bulk_color)
@@ -319,7 +321,7 @@ def draw_pearson_block(ax, correlations, loc="upper left", anchor=(0.02, 0.985),
         labels = [rf"\mathrm{{{label}}}" for label in labels]
     for result, label, color in zip(correlations, labels, colors[1:]):
         lines.append(TextArea(
-            rf"$r_{{{label}}}={result['r']:.3f}$",
+            rf"$\rho_{{{label}}}={result['r']:.3f}$",
             textprops={"color": color, "fontsize": PEARSON_FONTSIZE}))
     block = AnchoredOffsetbox(
         loc=loc, child=VPacker(children=lines, pad=0.0, sep=3.0, align="left"),
@@ -445,7 +447,8 @@ def finish_density_panel(ax, x, y, results, leader=BULK_LEADER, key_rect=DENSITY
 def limdi_half_max_cut(lineage="pooled"):
     """The half-max edge p* of a Table S5 row, as a fraction.
 
-    Run ``code_figs/TableS5_limdi_half_max.py`` first.
+    Read from ``data/TableS5_limdi_half_max.csv``, which
+    ``code_figs/figS7_separating_bulk.py --write-table`` makes.
     """
     with open(HALF_MAX_TABLE, newline="") as fh:
         for row in csv.DictReader(fh):
@@ -455,7 +458,7 @@ def limdi_half_max_cut(lineage="pooled"):
 
 
 def style_scatter_axes(ax):
-    """The open, detached frame these panels share with fig1's DFE panels."""
+    """The open, detached frame these panels share with fig2's DFE panels (row 1)."""
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     for side in ("bottom", "left"):

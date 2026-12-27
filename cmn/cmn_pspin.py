@@ -1,10 +1,36 @@
+r"""The (mixed or pure) p-spin fitness landscape and SSWM adaptive walks on it.
+
+``init_J(N, P, pure=...)`` draws the couplings: one sector per order p (only p = P when
+``pure``; p = 2 is the SK model), holding all C(N, p) interactions with Gaussian couplings of
+variance p!/N^(p-1), stored sparsely with a site -> interactions map. The fitness
+``H(sigma) = sum J_{i1..ip} sigma_i1 ... sigma_ip`` is extensive (no 1/N), and a DFE entry is
+the raw change in H when one spin flips.
+
+Main entry points: ``init_J``, ``compute_dfe`` / ``compute_fit_slow`` (one genotype), and
+``relax_pspin`` (SSWM walk with incremental DFE updates; ``record_dfes=True`` also returns
+the DFE at every step). ``PSpin`` wraps a landscape and a genotype as an object.
+
+Precision: ``float_dtype`` (``init_J``, ``init_p_tensor``, ``relax_pspin``, ``PSpin``) is
+np.float32 by default or np.float64; it sets the dtype of the couplings and of the walk's DFE.
+The one-genotype observables (``compute_lfs``, ``compute_dfe``, ...) always work in
+``FLOAT_DTYPE`` (float32). Used by ``cmn_sims``.
+"""
+
 import math
 from itertools import chain, combinations
 
 import numpy as np
 
 
-FLOAT_DTYPE = np.float32
+FLOAT_DTYPE = np.float32      # default float precision of the couplings and of the walk
+
+
+def _float_dtype(float_dtype):
+    """Validate a float precision option: np.float32 (default) or np.float64."""
+    dtype = np.dtype(FLOAT_DTYPE if float_dtype is None else float_dtype)
+    if dtype not in (np.dtype(np.float32), np.dtype(np.float64)):
+        raise ValueError(f"float_dtype must be float32 or float64, not {dtype}")
+    return dtype.type
 SPIN_DTYPE = np.int8
 
 
@@ -121,20 +147,20 @@ def _scatter_to_sites(per_site, sector, contributions, interaction_idx=None):
     for sites in sector["spin_indices"]:
         if interaction_idx is not None:
             sites = sites[interaction_idx]
-        per_site += _sum_by_site(sites, contributions, N)
+        per_site += _sum_by_site(sites, contributions, N, float_dtype=per_site.dtype)
 
 
-def _sum_by_site(sites, weights, N):
+def _sum_by_site(sites, weights, N, float_dtype=FLOAT_DTYPE):
     """Aggregate weights by site index (histogram-based scatter-add)."""
     summed = np.bincount(sites, weights=weights, minlength=N)
-    return summed.astype(FLOAT_DTYPE, copy=False)
+    return summed.astype(float_dtype, copy=False)
 
 
 # ---------------------------------------------------------------------------
 # Model initialization
 # ---------------------------------------------------------------------------
 
-def init_p_tensor(N, p, random_state=None):
+def init_p_tensor(N, p, random_state=None, float_dtype=FLOAT_DTYPE):
     """
     Initialize one p-body interaction sector.
 
@@ -149,6 +175,9 @@ def init_p_tensor(N, p, random_state=None):
         Interaction order (body number).
     random_state : int or numpy.random.Generator, optional
         Seed or generator for reproducibility.
+    float_dtype : np.float32 (default) or np.float64
+        Precision in which the couplings are stored. The same random draws are
+        used for both, so float32 couplings are the float64 ones rounded.
 
     Returns
     -------
@@ -166,6 +195,7 @@ def init_p_tensor(N, p, random_state=None):
 
     rng = np.random.default_rng(random_state)
     p = int(p)
+    float_dtype = _float_dtype(float_dtype)
 
     spin_indices = _build_spin_indices(N, p)
     variance = math.factorial(p) / (N ** (p - 1))
@@ -173,7 +203,7 @@ def init_p_tensor(N, p, random_state=None):
         loc=FLOAT_DTYPE(0.0),
         scale=FLOAT_DTYPE(np.sqrt(variance)),
         size=spin_indices[0].shape[0],
-    ).astype(FLOAT_DTYPE)
+    ).astype(float_dtype)
 
     return {
         "order": p,
@@ -183,12 +213,12 @@ def init_p_tensor(N, p, random_state=None):
     }
 
 
-def init_tensor(N, p, random_state=None):
+def init_tensor(N, p, random_state=None, float_dtype=FLOAT_DTYPE):
     """Alias for ``init_p_tensor``."""
-    return init_p_tensor(N, p, random_state=random_state)
+    return init_p_tensor(N, p, random_state=random_state, float_dtype=float_dtype)
 
 
-def init_J(N, P, random_state=None, pure=False):
+def init_J(N, P, random_state=None, pure=False, float_dtype=FLOAT_DTYPE):
     """
     Initialize a mixed or pure p-spin model.
 
@@ -208,7 +238,10 @@ def init_J(N, P, random_state=None, pure=False):
         Seed or generator for reproducibility.
     pure : bool, optional
         If True, keep only the P-body sector (pure P-spin model).
+        generates the mixed model with orders 1 through P.
         Default is False (mixed model with orders 1 through P).
+    float_dtype : np.float32 (default) or np.float64
+        Precision in which the couplings are stored (see :func:`init_p_tensor`).
 
     Returns
     -------
@@ -223,7 +256,7 @@ def init_J(N, P, random_state=None, pure=False):
     rng = np.random.default_rng(random_state)
     P = int(P)
     orders = [P] if pure else list(range(1, P + 1))
-    sectors = [init_p_tensor(N, p, random_state=rng) for p in orders]
+    sectors = [init_p_tensor(N, p, random_state=rng, float_dtype=float_dtype) for p in orders]
     return {"N": N, "P": P, "pure": bool(pure), "sectors": sectors}
 
 
@@ -339,7 +372,7 @@ def _choose_beneficial_flip(dfe, sswm=True):
     """
     bdfe, beneficial_sites = _extract_beneficial(dfe)
     if sswm:
-        probs = bdfe / np.sum(bdfe, dtype=FLOAT_DTYPE)
+        probs = bdfe / np.sum(bdfe, dtype=bdfe.dtype)
         return np.random.choice(beneficial_sites, p=probs)
     return np.random.choice(beneficial_sites)
 
@@ -353,23 +386,25 @@ def sswm_flip(sigma, J):
 # Adaptive walk (relaxation)
 # ---------------------------------------------------------------------------
 
-def _initialize_relaxation_state(sigma0, J):
+def _initialize_relaxation_state(sigma0, J, float_dtype=FLOAT_DTYPE):
     """
     Set up the cached state for an adaptive walk: the current spin
     configuration, its fitness, the full DFE, and per-sector cached
-    spin products (to allow incremental updates on each flip).
+    spin products (to allow incremental updates on each flip). All of it is
+    computed in ``float_dtype``; the couplings are cast to it if needed.
     """
     sigma = _as_spin_array(sigma0, copy=True)
-    dfe = np.zeros(J["N"], dtype=FLOAT_DTYPE)
-    fitness = FLOAT_DTYPE(0.0)
+    dfe = np.zeros(J["N"], dtype=float_dtype)
+    fitness = float_dtype(0.0)
     sector_caches = []
 
     for sector in J["sectors"]:
+        couplings = sector["couplings"].astype(float_dtype, copy=False)
         spin_products = _compute_spin_products(sigma, sector)
-        fitness += np.dot(sector["couplings"], spin_products)
-        dfe_contributions = -FLOAT_DTYPE(2.0) * sector["couplings"] * spin_products
+        fitness += np.dot(couplings, spin_products)
+        dfe_contributions = -float_dtype(2.0) * couplings * spin_products
         _scatter_to_sites(dfe, sector, dfe_contributions)
-        sector_caches.append({"spin_products": spin_products})
+        sector_caches.append({"spin_products": spin_products, "couplings": couplings})
 
     return {"sigma": sigma, "dfe": dfe, "fitness": fitness, "sector_caches": sector_caches}
 
@@ -391,7 +426,7 @@ def _apply_flip(state, J, flip_site):
         old_spin_products = cache["spin_products"][affected]
         # Flipping one spin negates all spin products containing it,
         # which shifts the DFE by 4 * J * (old product) at each site.
-        dfe_updates = FLOAT_DTYPE(4.0) * sector["couplings"][affected] * old_spin_products
+        dfe_updates = state["dfe"].dtype.type(4.0) * cache["couplings"][affected] * old_spin_products
 
         _scatter_to_sites(state["dfe"], sector, dfe_updates, interaction_idx=affected)
         cache["spin_products"][affected] = -old_spin_products
@@ -400,20 +435,31 @@ def _apply_flip(state, J, flip_site):
     state["fitness"] += delta_f
 
 
-def relax_pspin(sigma0, J, sswm=True):
+def relax_pspin(sigma0, J, sswm=True, float_dtype=FLOAT_DTYPE, record_dfes=False):
     """
     Run an adaptive walk until no beneficial mutations remain.
 
-    Returns the sequence of flipped sites.
+    ``float_dtype`` (np.float32 by default, or np.float64) is the precision in
+    which the DFE is computed and updated along the walk, and so decides which
+    flips are beneficial. Flips are drawn with the global ``np.random`` state.
+
+    Returns the sequence of flipped sites; with ``record_dfes=True`` also the DFE
+    before every flip and at the end, as a (len(flips) + 1, N) array in
+    ``float_dtype``. Recording does not change the walk.
     """
     flip_sequence = []
-    state = _initialize_relaxation_state(sigma0, J)
+    state = _initialize_relaxation_state(sigma0, J, float_dtype=_float_dtype(float_dtype))
+    dfes = [state["dfe"].copy()] if record_dfes else None
 
     while np.any(state["dfe"] > 0):
         flip_site = _choose_beneficial_flip(state["dfe"], sswm=sswm)
         flip_sequence.append(int(flip_site))
         _apply_flip(state, J, int(flip_site))
+        if record_dfes:
+            dfes.append(state["dfe"].copy())
 
+    if record_dfes:
+        return flip_sequence, np.array(dfes)
     return flip_sequence
 
 
@@ -440,8 +486,10 @@ class PSpin:
     sigma : current spin configuration (state).
     """
 
-    def __init__(self, N, P, sigma_init=None, random_state=None, pure=False):
-        model = init_J(N, P, random_state=random_state, pure=pure)
+    def __init__(self, N, P, sigma_init=None, random_state=None, pure=False,
+                 float_dtype=FLOAT_DTYPE):
+        model = init_J(N, P, random_state=random_state, pure=pure, float_dtype=float_dtype)
+        self.float_dtype = _float_dtype(float_dtype)
         self.N = model["N"]
         self.P = model["P"]
         self.pure = model["pure"]
@@ -478,7 +526,7 @@ class PSpin:
             if self.sigma is None:
                 raise ValueError("No configuration to relax: pass sigma0 or set self.sigma.")
             sigma0 = self.sigma
-        flip_sequence = relax_pspin(sigma0, self.J, sswm=sswm)
+        flip_sequence = relax_pspin(sigma0, self.J, sswm=sswm, float_dtype=self.float_dtype)
         sigma = _as_spin_array(sigma0, copy=True)
         for site in flip_sequence:
             sigma[site] = -sigma[site]

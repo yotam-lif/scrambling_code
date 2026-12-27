@@ -19,6 +19,8 @@ Row 1 (A-C)  Couce Ara+2, generation 0K -> 2K.
        land in the evolved background (magenta), against the evolved full DFE (line).
     C  Backward: the evolved clone's beneficial DFE (magenta) and where those same
        knockouts sat in the ancestor (grey), against the ancestor's full DFE (line).
+    In B and C "beneficial" is s > 0 (``cmn_plots.create_overlapping_dfes``), not A's
+    s > 0.015 cut.
 
 Row 2 (D-F)  Paired-effect scatters with nested ancestor-defined tail exclusions.
 
@@ -35,16 +37,16 @@ Row 2 (D-F)  Paired-effect scatters with nested ancestor-defined tail exclusions
     E  Limdi REL607 -> Ara+2.
     F  Couce 0K -> 2K.
 
-    Each reports Pearson r over every pair (r_All) and again over the pairs whose x effect
-    is smallest in ABSOLUTE value (r_Bulk) -- one partition per panel.  D and E drop the
+    Each reports Pearson rho over every pair (rho_All) and again over the pairs whose x effect
+    is smallest in ABSOLUTE value (rho_Bulk) -- one partition per panel.  D and E drop the
     largest p* of |s|, the half-max edge of -dr/dp of the pooled r(p) over the ten retained
-    Limdi lineages, read from Table S5 (``data/exper/TableS5_limdi_half_max.csv``, row
-    ``pooled``, column ``p_star``; run ``code_figs/TableS5_limdi_half_max.py`` first).
+    Limdi lineages, read from Table S5 (``data/TableS5_limdi_half_max.csv``, row
+    ``pooled``, column ``p_star``; the CSV is committed, and the script that made it is not
+    in this repo).
     One panel-wide cut rather than Ara+2's own edge, so D is cut at the same fraction as the
-    transition it calibrates and neither rests on one lineage's noisier edge.  F drops the
-    largest 3%:
-    the Couce r(p) is close to a power law with no edge to locate, and its effects are compact
-    enough that 10% would reach well inside the bulk.  The exclusion is defined only from the x
+    transition it calibrates and neither rests on one lineage's noisier edge. F drops the
+    largest 2% of |ancestral effect|, matching Table S2 and Figures 4E and S15.
+    The exclusion is defined only from the x
     (ancestor/control) measurement and never from y, so the retained subset is not
     conditioned on the outcome whose correlation is reported.  Ranking on |s| rather than on
     s keeps the retained set symmetric about zero: a knockout is dropped for being large, not
@@ -52,17 +54,20 @@ Row 2 (D-F)  Paired-effect scatters with nested ancestor-defined tail exclusions
 
 Data conventions
 ----------------
-Couce genes are matched on allele name after dropping duplicate fitted values and keeping
+Couce segments are matched on allele name (``alle``) after dropping duplicate fitted values and keeping
 abundance > 1, as in the published panel.  Limdi genes are matched on metadata row index --
 the shared gene identity across the Limdi matrices; see the block comment in
 ``cmn/cmn_exper.py`` for why the labelled CSV must not be used for this.
 
-Nothing is cut from any statistic.  Row 1 shows the full measured range.  Row 2 runs from
+Nothing is cut from any statistic.  B and C are drawn in a +-XLIM (0.06) window; their
+histograms are built on the unclipped data, so only the drawing is windowed.  Row 2 runs from
 ``SCATTER_FLOOR`` up to the top of each panel's own data envelope, with x and y sharing those
 limits so the identity line is the panel diagonal; F borrows E's, so the two evolved panels
 read on one scale.  Points below the floor are hidden only.
 
 Run from anywhere:  python code_figs/fig2_scrambling_exper_res.py
+Inputs:             data/data_couce/ (0K, 2K), data/data_limdi/ (REL607, Ara+2),
+                    data/TableS5_limdi_half_max.csv
 Output:             figs_paper/fig2_scrambling_exper_res.pdf
 """
 
@@ -78,11 +83,11 @@ _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 from cmn import cmn_exper, cmn_pdf, cmn_scatter  # noqa: E402
-from cmn.cmn_plots import (  # noqa: E402  (row 1 is shared with fig S12)
+from cmn.cmn_plots import (  # noqa: E402  (row 1 is shared with fig S14)
     FATE_CLASSES, arrow_title, create_fate_bars, create_overlapping_dfes, style_dfe_axes,
     thresholded_histogram,
 )
-from cmn.cmn_scatter import (  # noqa: E402  (row 2 is shared with figs S8-S11)
+from cmn.cmn_scatter import (  # noqa: E402  (row 2 is shared with figs S10-S13)
     R_LABELS, SCATTER_FLOOR, envelope_limits, finish_density_panel, limdi_half_max_cut,
     print_correlations, scatter_panel,
 )
@@ -100,9 +105,6 @@ NEUTRAL_BAND = 0.015
 
 OUT_DIR = os.path.join(_REPO_ROOT, "figs_paper")
 
-# Row 2 cuts: the fraction of largest |x| moved from r_All to r_Bulk.  D and E use the
-# pooled Limdi half-max edge p* (``cmn_scatter.limdi_half_max_cut``).
-COUCE_CUT = 0.03                    # F
 # Bulk-label leaders, (rise, run) in points; see ``cmn_scatter.annotate_bulk``.
 # D's label runs out flatter and further left, clear of the diagonal cloud.
 BULK_LEADER_D = (-10, 40)
@@ -143,7 +145,7 @@ def load_couce_pair(ancestor="0K", evolved="2K"):
 
 # ───────────────────────────────────  Histograms  ─────────────────────────────────
 def couce_histogram(threshold):
-    """Row 1: fig1's hand-set count thresholds, applied to the unclipped data."""
+    """Row 1: a hand-set per-curve count threshold, applied to the unclipped data."""
     def histogram(data, final_bins):
         return thresholded_histogram(data, threshold, final_bins)
     return histogram
@@ -152,7 +154,7 @@ def couce_histogram(threshold):
 # ─────────────────────────────────────  Figure  ───────────────────────────────────
 def main():
     limdi_exclusions = (0.0, limdi_half_max_cut())
-    couce_exclusions = (0.0, COUCE_CUT)
+    couce_exclusions = cmn_scatter.SHALLOW_MAGNITUDE_EXCLUSIONS
     couce_anc, couce_evo = load_couce_pair()
     control_green, control_red = cmn_exper.limdi_channel_series("REL607")
     control_green = np.asarray(control_green, dtype=float)
@@ -180,7 +182,7 @@ def main():
     axes[0, 0].set_position([fate_position.x0 - extra_width, fate_position.y0,
                              fate_position.width + extra_width, fate_position.height])
 
-    # Row 1: Couce, fig1's hand-set per-curve histogram thresholds.
+    # Row 1: Couce, hand-set per-curve histogram thresholds.
     couce_histograms = {
         "forward_subset": couce_histogram(3), "forward_anchor": couce_histogram(3),
         "forward_backdrop": couce_histogram(6), "backward_subset": couce_histogram(2),

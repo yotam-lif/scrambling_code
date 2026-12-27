@@ -1,39 +1,61 @@
-r"""Numerical check of the canonical FGM Pearson formula (eq:pearson-canonical, SI 3-fgm_pearson.tex).
+r"""Numerical check of the FGM Pearson formulas (SI 3-fgm_pearson.tex), in two panels.
 
-Single panel: rho_sim - rho_theory against walk progress, one curve (mean +/- SD over walks) per
-n = 4, 8, 16, 32. The dotted lines are +/- the typical sampling error of a Pearson coefficient
-over the m mutations of the pool, (1 - rho^2) / sqrt(m), averaged over the walks.
+  A  canonical FGM (Gaussian mutations) against eq:pearson-canonical;
+  B  heavy-tailed FGM against eq:pearson-general, with the sample moments of each walk's pool.
+
+Each panel shows mean effect correlations against walk progress for n = 4, 8, 16, 32.
+Lines show the theoretical means and open circles show simulated means at selected percentages.
+Each walk is interpolated onto the same percentage grid before averaging.
 
 For every walk and every step t:
-  simulation  the sample Pearson correlation, over the walk's fixed pool of m mutations, of
+  simulation  the sample Pearson correlation, over the walk's fixed pool of N mutations, of
               Delta_delta(r) = -r . delta - |delta|^2 / 2 at r(0) and at r(t);
-  theory      rho(t) = (R~(0) R~(t) cos(theta) + n/2) / sqrt((R~(0)^2 + n/2)(R~(t)^2 + n/2)),
-              with R~ = |r| / sigma and cos(theta) = r^(0) . r^(t) read off the same walk.
+  theory (A)  rho(t) = (R~(0) R~(t) cos(theta) + n/2) / sqrt((R~(0)^2 + n/2)(R~(t)^2 + n/2)),
+              with R~ = |r| / sigma and cos(theta) = r^(0) . r^(t) read off the same walk;
+  theory (B)  rho(t) = (r(0) . r(t) + c) / sqrt((|r(0)|^2 + c)(|r(t)|^2 + c)),
+              c = Var[|delta|^2] / (4 sigma^2), sigma^2 = <|delta|^2> / n, both moments taken
+              over the walk's own pool (the ensemble Var[|delta|^2] diverges for mu <= 2).
 
 Simulations
 -----------
-Run here (no stored walks are read). Canonical FGM as in the SI: a fixed pool of m mutations
+Run here (no stored walks are read). Canonical FGM as in the SI: a fixed pool of N mutations
 delta ~ N(0, sigma^2 I_n), drawn once per walk; r(0) = (sqrt(n), 0, ..., 0); SSWM dynamics,
 p_fix(Delta) = max(Delta, 0), so each step fixes a beneficial mutation of the pool with
 probability proportional to its effect Delta; a mutation may be fixed more than once. The walk
 stops when no mutation of the pool is beneficial. Walk progress is the step index divided by the
-walk's length, each walk interpolated onto a 0-100 % grid.
+walk's length, each walk interpolated onto a 0-100 % grid. 1000 walks per n, with N = 4000 and
+sigma = 0.05.
 
-The walks are cached in data/sim/cache/; delete the file or pass --refresh to rerun them.
+Heavy-tailed FGM (panel B) is the same walk with the mutation law of the main text,
+delta = z / sqrt(2 G), z ~ N(0, sigma^2 I_n), G ~ Gamma(mu) (so |delta|^2 / sigma^2 ~
+BetaPrime(n/2, mu)), with mu = 1.2, close to the fits to the Couce et al. ancestral DFEs.
+At this mu, <|delta|^2> is finite but Var[|delta|^2] is not.
+
+The walks are run on the first call, in parallel, and cached in <repo root>/cache/
+figS3_fgm_pearson_validation.pkl (canonical) and figS3_fgm_pearson_validation_heavy.pkl
+(heavy-tailed) (``cmn_simcache``; per walk only the two rho tracks and the length are
+stored); later calls load them. --refresh reruns them, --workers sets the number of
+processes.
+
+Output: figs_paper/figS3_fgm_pearson_validation.pdf
 """
 
 import argparse
 import os
-import pickle
+import sys
 
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import seaborn as sns
 from matplotlib.lines import Line2D
-from matplotlib.ticker import ScalarFormatter
 
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+from cmn import cmn_pdf, cmn_simcache  # noqa: E402
+
+cmn_pdf.inline_pdf_colors()   # markers print in colour from Windows
 
 # ───────────────────────────────────── Style ─────────────────────────────────────
 plt.rcParams["font.family"] = "sans-serif"
@@ -50,14 +72,19 @@ CMR_COLORS = sns.color_palette("CMRmap", 4)
 # ───────────────────────────────── Configuration ─────────────────────────────────
 N_VALUES = (4, 8, 16, 32)
 SIGMA = 0.05
-N_POOL = 4000          # mutations in the pool, as in the other canonical-FGM figures
+N_POOL = 4000          # N, the mutations in the pool, as in the other canonical-FGM figures
 N_WALKS = 1000         # walks per n
 MAX_STEPS = 10_000     # safety cap; the walks end long before (no beneficial mutation left)
 SEED = 20261202
 
-CACHE_PATH = os.path.join(
-    _REPO_ROOT, "data", "sim", "cache",
-    f"figS3_fgm_pearson_validation_m{N_POOL}_w{N_WALKS}_sig{SIGMA}_seed{SEED}.pkl")
+SPEC = {"n_values": N_VALUES, "sigma": SIGMA, "n_pool": N_POOL, "n_walks": N_WALKS,
+        "max_steps": MAX_STEPS, "seed": SEED}
+
+HEAVY_MU = 1.2         # Gamma shape of the heavy-tailed law; Var[|delta|^2] diverges for mu <= 2
+HEAVY_SEED = 20261221
+HEAVY_SPEC = {**SPEC, "mutation_distribution": "heavy_tailed", "mu": HEAVY_MU,
+              "seed": HEAVY_SEED}
+HEAVY_CACHE = "figS3_fgm_pearson_validation_heavy"
 OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS3_fgm_pearson_validation.pdf")
 
 WALK_GRID = np.linspace(0.0, 100.0, 101)   # percent of the walk
@@ -80,9 +107,16 @@ def apply_axis_style(ax):
 
 
 # ─────────────────────────────────── Simulation ───────────────────────────────────
-def run_walk(n, rng):
-    """One SSWM adaptive walk in canonical FGM. Returns the trajectory (T x n) and the pool."""
+def run_walk(n, rng, mu=None):
+    """One SSWM adaptive walk in FGM. Returns the trajectory (T x n) and the pool.
+
+    mu=None draws Gaussian mutations (canonical FGM); otherwise each Gaussian mutation is
+    divided by sqrt(2 G), G ~ Gamma(mu), as in ``cmn_fgm.Fisher(mutation_distribution=
+    "heavy_tailed")``.
+    """
     deltas = rng.normal(0.0, SIGMA, size=(N_POOL, n))
+    if mu is not None:
+        deltas /= np.sqrt(2.0 * rng.gamma(mu, size=(N_POOL, 1)))
     half_sq = 0.5 * np.sum(deltas ** 2, axis=1)
     r = np.zeros(n)
     r[0] = np.sqrt(n)
@@ -109,6 +143,15 @@ def pearson_canonical(traj, n, sigma):
     return (R0 * Rt * cos + n / 2.0) / np.sqrt((R0 ** 2 + n / 2.0) * (Rt ** 2 + n / 2.0))
 
 
+def pearson_general(traj, deltas):
+    """eq:pearson-general for every background of ``traj`` (T x n), reference traj[0], with
+    sigma^2 = <|delta|^2> / n and Var[|delta|^2] the sample moments of the pool ``deltas``."""
+    sq = np.sum(deltas ** 2, axis=1)
+    c = sq.var() / (4.0 * sq.mean() / deltas.shape[1])
+    return (traj @ traj[0] + c) / np.sqrt((traj[0] @ traj[0] + c)
+                                          * (np.sum(traj ** 2, axis=1) + c))
+
+
 def pearson_rows(x0, X):
     """Sample Pearson correlation of the vector ``x0`` with every row of ``X``."""
     a = x0 - x0.mean()
@@ -116,14 +159,21 @@ def pearson_rows(x0, X):
     return (B @ a) / (np.linalg.norm(B, axis=1) * np.linalg.norm(a))
 
 
-def compute_n(n, seed_seq):
-    out = {"sim": [], "theory": [], "steps": []}
-    for child in seed_seq.spawn(N_WALKS):
-        traj, deltas = run_walk(n, np.random.default_rng(child))
-        effects = -(traj @ deltas.T) - 0.5 * np.sum(deltas ** 2, axis=1)[None, :]   # (T, m)
-        out["sim"].append(pearson_rows(effects[0], effects))
-        out["theory"].append(pearson_canonical(traj, n, SIGMA))
-        out["steps"].append(len(traj) - 1)
+def walk_task(task):
+    """One walk: the simulated and the predicted correlation with the start, at every step."""
+    n, mu, seed_seq = task
+    traj, deltas = run_walk(n, np.random.default_rng(seed_seq), mu)
+    effects = -(traj @ deltas.T) - 0.5 * np.sum(deltas ** 2, axis=1)[None, :]   # (T, N)
+    theory = pearson_canonical(traj, n, SIGMA) if mu is None else pearson_general(traj, deltas)
+    return pearson_rows(effects[0], effects), theory, len(traj) - 1
+
+
+def compute_n(n, seed_seq, mu=None):
+    """N_WALKS walks at this n, in parallel: {"sim", "theory": per-walk rho tracks, "steps"}."""
+    walks = cmn_simcache.run_parallel(walk_task, [(n, mu, c) for c in seed_seq.spawn(N_WALKS)],
+                                      label=f"n={n}", chunksize=10)
+    out = {"sim": [w[0] for w in walks], "theory": [w[1] for w in walks],
+           "steps": [w[2] for w in walks]}
     err = np.concatenate([s - t for s, t in zip(out["sim"], out["theory"])])
     print(f"  n={n}: {N_WALKS} walks of {np.min(out['steps'])}-{np.max(out['steps'])} steps "
           f"(mean {np.mean(out['steps']):.1f}); rho_sim - rho_theory: mean {err.mean():+.2e}, "
@@ -131,17 +181,18 @@ def compute_n(n, seed_seq):
     return out
 
 
+def simulate(spec):
+    mu = spec.get("mu")
+    law = "Gaussian" if mu is None else f"heavy-tailed, mu={mu}"
+    print(f"Simulating {N_WALKS} walks per n (N={N_POOL}, sigma={SIGMA}, {law})...", flush=True)
+    seeds = np.random.SeedSequence(spec["seed"]).spawn(len(N_VALUES))
+    return {n: compute_n(n, s, mu) for n, s in zip(N_VALUES, seeds)}
+
+
 def load_curves(refresh=False):
-    if os.path.exists(CACHE_PATH) and not refresh:
-        with open(CACHE_PATH, "rb") as f:
-            return pickle.load(f)
-    print(f"Simulating {N_WALKS} walks per n (m={N_POOL}, sigma={SIGMA})...", flush=True)
-    seeds = np.random.SeedSequence(SEED).spawn(len(N_VALUES))
-    curves = {n: compute_n(n, s) for n, s in zip(N_VALUES, seeds)}
-    os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
-    with open(CACHE_PATH, "wb") as f:
-        pickle.dump(curves, f)
-    return curves
+    """(canonical, heavy-tailed) walks, each from its own cache file."""
+    return (cmn_simcache.load_or_simulate(__file__, SPEC, simulate, refresh=refresh),
+            cmn_simcache.load_or_simulate(HEAVY_CACHE, HEAVY_SPEC, simulate, refresh=refresh))
 
 
 def on_grid(series):
@@ -150,44 +201,59 @@ def on_grid(series):
 
 
 # ───────────────────────────────────── Figure ─────────────────────────────────────
-def plot_residuals(ax, curves):
-    for color, n in zip(CMR_COLORS, N_VALUES):
-        data = curves[n]
-        resid = on_grid([s - t for s, t in zip(data["sim"], data["theory"])])
-        mu, sd = resid.mean(axis=0), resid.std(axis=0)
-        ax.fill_between(WALK_GRID, mu - sd, mu + sd, color=color, alpha=0.18, lw=0)
-        ax.plot(WALK_GRID, mu, color=color, lw=2.2, label=rf"$n={n}$")
-        se = ((1.0 - on_grid(data["theory"]) ** 2) / np.sqrt(N_POOL)).mean(axis=0)
-        ax.plot(WALK_GRID, se, color=color, lw=1.2, ls=":")
-        ax.plot(WALK_GRID, -se, color=color, lw=1.2, ls=":")
-    ax.axhline(0, color="black", lw=1.0)
-    ax.set_xlim(0, 100)
-    ax.set_xlabel("Walk progress (%)")
-    ax.set_ylabel(r"$\rho_{\mathrm{sim}}(t) - \rho_{\mathrm{theory}}(t)$")
-    fmt = ScalarFormatter(useOffset=False)
-    fmt.set_scientific(False)
-    ax.yaxis.set_major_formatter(fmt)
-    n_legend = ax.legend(frameon=False, loc="lower left", ncol=1)
-    ax.add_artist(n_legend)
-    ax.legend([Line2D([], [], color="0.3", lw=1.2, ls=":")],
-              ["Expected finite sample error:\n" + r"$(1-\rho(t)^2)/\sqrt{N}$"],
-              frameon=False, loc="lower left", bbox_to_anchor=(0.2, 0.0))
+def plot_agreement(ax, curves, legend=True):
+    """Compare mean theory and simulation at matched fractions of each walk."""
+    for i, (n, color) in enumerate(zip(N_VALUES, CMR_COLORS)):
+        theory = on_grid(curves[n]["theory"]).mean(axis=0)
+        sim = on_grid(curves[n]["sim"]).mean(axis=0)
+        ax.plot(WALK_GRID, theory, color=color, lw=3, label=rf"$n={n}$", clip_on=False)
+
+        # Stagger the circles and space them farther apart where the curves converge.
+        idx = np.r_[np.arange(3 + 3 * i, 37, 12), np.arange(38 + 2 * i, 77, 8),
+                    np.arange(79 + 3 * i, 101, 12)]
+        ax.plot(WALK_GRID[idx], sim[idx], ls="none", marker="o", ms=6.5,
+                mec=color, mew=1.5, mfc="white", zorder=3, clip_on=False)
+
+    ax.set(xlim=(0, 100), ylim=(0, 1), xticks=np.arange(0, 101, 20),
+           xlabel=r"$t$ (Walk progress %)", ylabel=r"$\langle \rho(t) \rangle$")
+    if not legend:
+        return
+    # Keep the four dimensions together and align the symbol key beside them.
+    dimensions = ax.legend(frameon=False, loc="lower left")
+    ax.add_artist(dimensions)
+    symbols = [
+        Line2D([], [], color="black", lw=3, label="Theory"),
+        Line2D([], [], ls="none", marker="o", ms=5, mfc="white", mec="black",
+               mew=1.5, label="Simulation"),
+    ]
+    ax.legend(handles=symbols, frameon=False, loc="lower left", bbox_to_anchor=(0.36, 0.09))
 
 
 def main(refresh=False):
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
-    curves = load_curves(refresh=refresh)
+    canonical, heavy = load_curves(refresh=refresh)
 
-    fig, ax = plt.subplots(figsize=(9.0, 5.5))
-    apply_axis_style(ax)
-    plot_residuals(ax, curves)
+    fig, axes = plt.subplots(1, 2, figsize=(10.0, 4.2), sharey=True)
+    for ax, sims, label, title, legend in (
+            (axes[0], canonical, "A", "Canonical FGM", True),
+            (axes[1], heavy, "B", "Heavy-tailed FGM", False)):
+        apply_axis_style(ax)
+        plot_agreement(ax, sims, legend=legend)
+        ax.set_title(title)
+        ax.text(-0.13, 1.15, label, transform=ax.transAxes, fontsize=18,
+                fontweight="heavy", va="top", ha="left")
+    axes[1].set_ylabel("")       # shared with panel A
+    axes[1].tick_params(labelleft=False)
+    fig.tight_layout(w_pad=0.5)
 
-    fig.savefig(OUT_PATH, format="pdf", bbox_inches="tight")
+    fig.savefig(OUT_PATH, format="pdf", bbox_inches="tight", pad_inches=0.05)
     print(f"Saved figure to {OUT_PATH}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--refresh", action="store_true", help="rerun the simulations")
-    main(refresh=parser.parse_args().refresh)
+    cmn_simcache.add_cache_args(parser)
+    args = parser.parse_args()
+    cmn_simcache.set_workers(args.workers)
+    main(refresh=args.refresh)
