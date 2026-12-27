@@ -8,14 +8,16 @@ This is an agent-facing guide to the data associated with:
 
 It was assembled by reading `Theory/Baym24.pdf`, `Theory/Baym_supp.pdf`, `Theory/couce.pdf`, and `Theory/limdi.pdf`, and by auditing the checked-in data and analysis code. File dimensions and parsing behavior below were verified against the local repository on 2026-07-24.
 
+For the current layout, loader filters and figure conventions, see the [data guide](../data/README_data.md). This older audit describes the source studies in more detail.
+
 ## The most important fact: these are two experiments, not one raw dataset
 
 The final Science article combines two projects that were initially separate:
 
 | Project | Local directory | Assay | Genetic backgrounds | Natural analysis unit | Main strength |
 |---|---|---|---|---|---|
-| Limdi | `../data/exper` | UMI-TnSeq | REL606, REL607, and one 50,000-generation clone from each of the 12 LTEE populations | protein-coding gene, after averaging interior TA insertions | deleterious effects, essentiality, parallel changes across all LTEE lines |
-| Couce | `../data/exper` | INSeq | locally: REL606 and Ara+2 clones at 2,000 and 15,000 generations | equal-length subgenic segment, including ORFs and intergenic loci | beneficial tail, sign epistasis, early-versus-late predictability |
+| Limdi | `../data/data_limdi/` | UMI-TnSeq | REL606, REL607, and one 50,000-generation clone from each of the 12 LTEE populations | protein-coding gene, after averaging interior TA insertions | deleterious effects, essentiality, parallel changes across all LTEE lines |
+| Couce | `../data/data_couce/` | INSeq | locally: REL606 and Ara+2 clones at 2,000 and 15,000 generations | equal-length subgenic segment, including ORFs and intergenic loci | beneficial tail, sign epistasis, early-versus-late predictability |
 
 Both assays used mariner-family transposons, measured abundance changes in pooled competitions in the LTEE environment, and reported slopes on the same approximate selection-coefficient scale. They differ in library construction, sequencing, normalization, time course, background sampling, quality filters, and aggregation level. Do not concatenate their rows and call the result one DFE.
 
@@ -36,9 +38,9 @@ Use the Couce/INSeq data when the question concerns:
 - the beneficial tail in the ancestor, 2K, and 15K Ara+2 backgrounds;
 - exact subgenic segments, intergenic regions, polar effects, or C-terminal effects;
 - the same segment changing sign or magnitude through the Ara+2 lineage;
-- the local plotting scripts in `../data/exper`.
+- the local plotting scripts in `../data/data_couce/`.
 
-The local Couce directory is **not** the complete Couce dataset. It contains only the three filtered Ara+2 segment tables. The paper also analyzed Ara-1, but the Ara-1 tables, raw reads, full processing pipeline, operon/predictability inputs, and metagenomic inputs are absent locally.
+The figure scripts use the three filtered Ara+2 segment tables. The local archive under `data/data_couce/new_data/` also includes the Ara-1 analysis, the Ara+2 UMI repeat, processed counts and example reads.
 
 ## Repository map
 
@@ -49,7 +51,7 @@ Theory/
   couce.pdf           original Couce project preprint
   limdi.pdf           original Limdi project preprint
 
-data/anurag_data/
+data/data_limdi/
   Data/
     README.md         download instructions; large trajectories/WGS inputs absent
   Metadata/
@@ -67,7 +69,7 @@ data/anurag_data/
     Plots_for_paper/               generated figures; outputs, not source data
     Supplementary_tables/         human-readable result tables
 
-data/alex_code/
+data/data_couce/
   Rfitted_fil.txt
   2Kfitted_fil.txt
   15Kfitted_fil.txt
@@ -76,6 +78,7 @@ data/alex_code/
   segben.py
   overlapping_dfes.py
   *.png                existing plot outputs
+  new_data/            count tables and upstream analysis snapshot
 ```
 
 The most important Limdi analysis sources are:
@@ -89,7 +92,7 @@ Analysis/Part_3_TnSeq_analysis/generate_figures_main.ipynb
 Analysis/Part_3_TnSeq_analysis/generate_figures.ipynb
 ```
 
-Those paths are relative to `../data/exper`. `generate_figures_main.ipynb` is the merged-paper version. `generate_figures.ipynb` is older but internally useful and still contains some supplementary analyses. Saved plot PDFs and PNGs are evidence of prior runs, not authoritative data objects.
+Those paths are relative to `../data/data_limdi/`. `generate_figures_main.ipynb` is the merged-paper version. `generate_figures.ipynb` is older but internally useful and still contains some supplementary analyses. Saved plot PDFs and PNGs are evidence of prior runs, not authoritative data objects.
 
 ## Shared biological and measurement framework
 
@@ -136,7 +139,7 @@ Both projects map to the REL606 reference, NCBI accession `NC_012967.1`.
 The checked-in FASTA is:
 
 ```text
-data/anurag_data/Metadata/rel606_reference.fasta
+data/data_limdi/Metadata/rel606_reference.fasta
 ```
 
 Local audit:
@@ -147,7 +150,7 @@ Local audit:
 For Limdi arrays, the stable entity key is the zero-based row index of:
 
 ```text
-data/anurag_data/Metadata/all_metadata_REL606.txt
+data/data_limdi/Metadata/all_metadata_REL606.txt
 ```
 
 That file has 4,017 rows. Prefer its `Locus Tag (prokka_output)` as the persistent textual gene identifier. Gene names are not unique. Do not use `Gene Name` alone as a primary key.
@@ -244,10 +247,10 @@ FASTQ
 Relevant files:
 
 ```text
-data/anurag_data/Analysis/Part_1_Data_to_trajectories/Scripts/filter_trim_return_positions.py
-data/anurag_data/Analysis/Part_1_Data_to_trajectories/Scripts/run_bowtie.sh
-data/anurag_data/Analysis/Part_1_Data_to_trajectories/Scripts/merge_get_locations_UMI.py
-data/anurag_data/Analysis/Part_1_Data_to_trajectories/Scripts/merging_counts_data.ipynb
+data/data_limdi/Analysis/Part_1_Data_to_trajectories/Scripts/filter_trim_return_positions.py
+data/data_limdi/Analysis/Part_1_Data_to_trajectories/Scripts/run_bowtie.sh
+data/data_limdi/Analysis/Part_1_Data_to_trajectories/Scripts/merge_get_locations_UMI.py
+data/data_limdi/Analysis/Part_1_Data_to_trajectories/Scripts/merging_counts_data.ipynb
 ```
 
 Important implementation details:
@@ -275,7 +278,7 @@ The notebook calls the common initial input `tm1`, and calls the four later samp
 
 ### Raw-data availability in this checkout
 
-The large trajectory and WGS inputs are not checked in under `../data/exper`. Its `README.md` instructs the user to download `Mutant_Trajectories` and `WGS_Data` from Zenodo and place them there.
+The large trajectory and WGS inputs are not checked in under `../data/data_limdi/Data/`. Its `README.md` instructs the user to download `Mutant_Trajectories` and `WGS_Data` from Zenodo and place them there.
 
 Consequences:
 
@@ -333,7 +336,7 @@ The correction is subtracted separately from the two replicate gene estimates. P
 All paths in this table are under:
 
 ```text
-data/anurag_data/Analysis/Part_3_TnSeq_analysis/Processed_data_for_plotting
+data/data_limdi/Analysis/Part_3_TnSeq_analysis/Processed_data_for_plotting
 ```
 
 | File | Shape | Axes / meaning |
@@ -494,7 +497,7 @@ The published main set removes REL607, Ara-2, and Ara+4 from the evolved-line pa
 Paths:
 
 ```text
-data/anurag_data/Analysis/Part_2_WGS_analysis/output
+data/data_limdi/Analysis/Part_2_WGS_analysis/output
 ```
 
 Files:
@@ -527,8 +530,8 @@ dup_metadata = metadata.iloc[dup_rows]
 These IDs are arbitrary labels, not family sizes. Calculate family size by counting rows sharing an ID. The human-readable outputs are:
 
 ```text
-data/anurag_data/Analysis/Supplementary_tables/Table3-homolog_group_info.tsv
-data/anurag_data/Analysis/Supplementary_tables/homolog_pairs_info.tsv
+data/data_limdi/Analysis/Supplementary_tables/Table3-homolog_group_info.tsv
+data/data_limdi/Analysis/Supplementary_tables/homolog_pairs_info.tsv
 ```
 
 ### RNA expression
@@ -536,7 +539,7 @@ data/anurag_data/Analysis/Supplementary_tables/homolog_pairs_info.tsv
 Raw source:
 
 ```text
-data/anurag_data/Metadata/Favate_et_al_data_GSE164308_table_s1_read_counts.csv
+data/data_limdi/Metadata/Favate_et_al_data_GSE164308_table_s1_read_counts.csv
 ```
 
 It contains both RNA-seq and ribosome-profiling records. Relevant columns include `repl`, `seqtype`, `line`, `target_id`, `est_counts`, `eff_length`, `length`, and `tpm`.
@@ -563,7 +566,7 @@ Ara+6 is absent because that RNA library was contaminated. The conversion notebo
 
 ### Supplementary tables
 
-`../data/exper` contains human-readable result summaries:
+`../data/data_limdi/Analysis/Supplementary_tables/` contains human-readable result summaries:
 
 | File | Content / caution |
 |---|---|
@@ -609,13 +612,13 @@ The full Couce project measured two LTEE lineages:
 | Ara+2 | REL606 | REL1159A | REL7184A |
 | Ara-1 | REL606 | REL1164A | REL7177A |
 
-Only the Ara+2 filtered tables are checked in:
+The shared loader reads these three Ara+2 tables:
 
 | Local file | Background |
 |---|---|
-| `../data/exper` | REL606 ancestor |
-| `../data/exper` | Ara+2 REL1159A |
-| `../data/exper` | Ara+2 REL7184A |
+| `../data/data_couce/Rfitted_fil.txt` | REL606 ancestor |
+| `../data/data_couce/2Kfitted_fil.txt` | Ara+2 REL1159A |
+| `../data/data_couce/15Kfitted_fil.txt` | Ara+2 REL7184A |
 
 Do not generalize a local result to both Couce lineages. Full raw reads are under NCBI BioProject [PRJNA979973](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA979973); processed data are archived at [Zenodo 10.5281/zenodo.7985455](https://doi.org/10.5281/zenodo.7985455); upstream source is [ACouce/LTEE2022](https://github.com/ACouce/LTEE2022).
 
@@ -847,10 +850,10 @@ The local plotting scripts select beneficial segments in one background and then
 Files:
 
 ```text
-data/alex_code/beneficials_accross_backgrounds.R
-data/alex_code/overlaps.R
-data/alex_code/segben.py
-data/alex_code/overlapping_dfes.py
+data/data_couce/beneficials_accross_backgrounds.R
+data/data_couce/overlaps.R
+data/data_couce/segben.py
+data/data_couce/overlapping_dfes.py
 ```
 
 They reproduce selected figures from the three filtered Ara+2 tables. They are not the raw-to-fitness pipeline and omit the Ara-1 and predictability analyses.
@@ -898,7 +901,7 @@ Make the transformation explicit:
 
 Exact Couce segment boundaries are not stored in the three local filtered tables: `site` and `pos` describe only the first retained insertion. A rigorous coordinate remap requires the upstream divided-annotation file, named `parsed_R606genoscope_IUD.txt` for Ara+2, or an equivalent reconstruction from the same reference annotation. Do not infer a segment interval from `site` alone.
 
-For the paper's predictability analysis, Couce effects were eventually aggregated at the operon level, often taking the maximum fitness among relevant constituents and using summed target length. The required operon and metagenomic inputs are not present in `../data/exper`; the local three files alone cannot reproduce that result.
+For the paper's predictability analysis, Couce effects were eventually aggregated at the operon level, often taking the maximum fitness among relevant constituents and using summed target length. The three filtered tables alone are insufficient. The local release includes separate inputs and scripts under `data/data_couce/new_data/ACouce-LTEE2022-02cd98d/Ara+2/4. Predictability/`.
 
 ## Minimal safe loading recipe for Limdi arrays
 
@@ -962,7 +965,7 @@ Before reporting any result, answer all of these:
 12. Was `s` compared only with other values on the same definition/scale?
 13. If expression zeros were used, were unmapped rows distinguished from true zero TPM?
 14. Was one row mask applied consistently to every row-aligned Limdi object?
-15. Is the local-data limitation, especially missing Couce Ara-1 or missing Limdi trajectories, stated?
+15. Is the local-data limitation, especially missing Limdi trajectories, stated?
 
 ## Source hierarchy and provenance
 
@@ -974,4 +977,4 @@ Use this priority order:
 4. `Theory/couce.pdf` and `Theory/limdi.pdf` for the history and fuller framing of the original separate projects.
 5. The archived GitHub and Zenodo records when a missing raw/intermediate file or exact upstream pipeline stage is required.
 
-When these disagree, do not silently choose one. State whether the goal is to reproduce the final publication, reproduce the checked-in intermediate, or conduct a new analysis. The local Limdi arrays and notebooks preserve some pre-final implementation details, while the local Couce directory is a narrow, filtered Ara+2 extract rather than the complete published data package.
+When these disagree, do not silently choose one. State whether the goal is to reproduce the final publication, reproduce the checked-in intermediate, or conduct a new analysis. The local Limdi arrays and notebooks preserve some pre-final implementation details, while the shared Couce loader selects only the filtered Ara+2 tables.

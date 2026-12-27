@@ -16,7 +16,7 @@ WHAT THE ROWS ARE.
         0K -> 15K   15,000 generations
         2K -> 15K   13,000 generations
 
-      0K is the REL607 ancestor.  The three libraries were mutagenised INDEPENDENTLY, so a
+      0K is the ancestor (R table, REL606 in the source archive).  The three libraries were mutagenised INDEPENDENTLY, so a
       matched pair is two separate experiments on two genomes and the pairing is exact only
       because it is keyed on ``alle`` = "<ORF>-<segment 1..5>", the sub-genic unit the authors'
       own scripts match on.  ``site`` is one representative coordinate out of the ``abn``
@@ -25,17 +25,11 @@ WHAT THE ROWS ARE.
 
   3 FIT-VARIANT ROWS, one per timepoint -- "<timepoint> fit1 -> fit2".
 
-      READ THESE AS AN UPPER BOUND ON THE CEILING, NOT AS A TECHNICAL CONTROL.  The release
-      publishes no independent replicate of a Couce timepoint.  What it does publish is three
-      fits of the same five read-count timepoints per segment -- ``fitted`` / ``fitted1`` /
-      ``fitted2`` -- and these rows correlate the second against the first.
-
-      ``fitted`` is the plain log-frequency slope (regressing log(count / library total) on the
-      timepoint index reproduces it at r = 0.9999, scale 0.150 = 1/6.644, which identifies the
-      units as per-generation at log2(100) generations per daily 1:100 transfer).  ``fitted1``
-      -- the one the authors use and the one every figure and table in this repo is built on --
-      and ``fitted2`` are undocumented variants of that same regression, and no subset of the
-      five timepoints reproduces either better than the full set does.
+      These rows compare two fits of the same five counts. The archived Ara+2 UMI
+      repeat is a separate dataset with different segment boundaries (see data/README_data.md).
+      The authors' fitting.R regresses the log abundance ratio against generations.
+      The fits use equal weights (fitted), the ratio (fitted1, the default here),
+      or the squared ratio (fitted2).
 
       Because both read the SAME counts their errors are strongly correlated, and the numbers
       say so: if they were independent, ``fitted1 - fitted2`` would have spread
@@ -54,11 +48,11 @@ WHAT THE ROWS ARE.
     so no row here is commensurate with a row there.  Compare within this table only.
 
 ALL AND BULK. Each row reports Pearson r for all matched pairs (r_100) and for
-the bulk (r_98). Figures 2F, 4E and S15 use the same 2% cut.
+the bulk (r_96). Figures 2F, 4E and S15 use the same 4% cut.
 
-The bulk excludes the largest floor(0.02 × n) absolute effects on the early side
+The bulk excludes the largest floor(0.04 × n) absolute effects on the early side
 (fitted1 for fit-variant rows). Stable sorting preserves the input order for ties.
-The smallest excluded |s| is cut_98. The later measurement does not enter the ranking.
+The smallest excluded |s| is cut_96. The later measurement does not enter the ranking.
 
 MEASUREMENT NOISE.  The unweighted correlations report the observed segment effects
 directly. The fit-variant rows compare two estimates from the same read counts.
@@ -75,7 +69,7 @@ sum, demoting the badly measured ones instead of trusting them equally.
 
     data/TableS2_couce_autocorr.csv
     columns: dataset, transition, kind, delta_gen, n_fixed_mut,
-             n_100, r_100, r_100_w, n_98, cut_98, r_98
+             n_100, r_100, r_100_w, n_96, cut_96, r_96
 
 Run:
     python code_figs/TableS2_couce_autocorr.py
@@ -99,12 +93,12 @@ from cmn import cmn_exper  # noqa: E402
 from cmn.cmn_exper import DATA_DIR  # noqa: E402
 
 OUT_CSV = os.path.join(DATA_DIR, "TableS2_couce_autocorr.csv")
+TAIL_EXCLUSIONS = cmn_exper.DM25_EXCLUSIONS
+BULK_PCT = round(100 * (1 - TAIL_EXCLUSIONS[1]))
+BULK_N, BULK_CUT, BULK_R = (f"{name}_{BULK_PCT}" for name in ("n", "cut", "r"))
 COLUMNS = ["dataset", "transition", "kind", "delta_gen", "n_fixed_mut",
            "n_100", "r_100", "r_100_w",
-           "n_98", "cut_98", "r_98"]
-
-# Same Couce cut as Figures 2F, 4E and S15.
-TAIL_EXCLUSIONS = (0.0, 0.02)
+           BULK_N, BULK_CUT, BULK_R]
 
 
 def kept_indices(values, fraction):
@@ -170,7 +164,7 @@ def inverse_variance_pearson(a, a_err, b, b_err):
 
 
 def early_exclusion_ladder(a, b):
-    """Pearson r over finite pairs and the 98% bulk ranked by |a|."""
+    """Pearson r over finite pairs and the 96% bulk ranked by |a|."""
     a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     m = np.isfinite(a) & np.isfinite(b)
     a, b = a[m], b[m]
@@ -280,7 +274,7 @@ def write_table(rows, out_csv):
             record = [row["dataset"], row["transition"], row["kind"], row["delta_gen"],
                       row["n_fixed_mut"],
                       row["n_100"], _number(row["r_100"]), _number(row["r_100_w"]),
-                      row["n_98"], _number(row["cut_98"]), _number(row["r_98"])]
+                      row[BULK_N], _number(row[BULK_CUT]), _number(row[BULK_R])]
             writer.writerow(record)
 
 
@@ -295,7 +289,7 @@ def main(argv=None):
     rows = build_rows()
     write_table(rows, args.out)
 
-    print("Bulk excludes the largest 2% of |early effect|.")
+    print(f"Bulk excludes the largest {TAIL_EXCLUSIONS[1]:.0%} of |early effect|.")
     print("rows: 3 fit-variant rows (fitted1 vs fitted2 of one timepoint -- an UPPER BOUND on the")
     print("      assay ceiling, not a replicate control), then the 3 transitions")
 
@@ -304,14 +298,14 @@ def main(argv=None):
 
     header = (f"{'dataset':<16}{'transition':<18}{'kind':<13}{'dgen':>7}{'nfix':>6}"
               f"{'n_100':>7}{'r_100':>8}{'r_100_w':>9}"
-              f"{'n_98':>7}{'cut_98':>8}{'r_98':>8}")
+              f"{BULK_N:>7}{BULK_CUT:>8}{BULK_R:>8}")
     print(header)
     print("-" * len(header))
     for row in rows:
         line = (f"{row['dataset']:<16}{row['transition']:<18}{row['kind']:<13}"
                 f"{row['delta_gen']:>7}{row['n_fixed_mut']:>6}"
                 f"{row['n_100']:>7}{cell(row['r_100'])}{cell(row['r_100_w'], 9)}"
-                f"{row['n_98']:>7}{cell(row['cut_98'])}{cell(row['r_98'])}")
+                f"{row[BULK_N]:>7}{cell(row[BULK_CUT])}{cell(row[BULK_R])}")
         print(line)
 
     short = [r for r in rows if r["n_100_w"] < r["n_100"]]
@@ -332,7 +326,7 @@ def main(argv=None):
     # is the check that matters for both the full set and the bulk.
     evolved = [r for r in rows if r["kind"] == "evolved"]
     print("\ndecay with elapsed generations (3 transitions -- an ordering check, not a fit):")
-    for key in ("r_100", "r_100_w", "r_98"):
+    for key in ("r_100", "r_100_w", BULK_R):
         values = "  ".join(f"{r['transition']}={r[key]:+.3f}" for r in evolved)
         if scipy_pearsonr is None:
             rr, _ = pearson([r["delta_gen"] for r in evolved], [r[key] for r in evolved])
@@ -344,8 +338,8 @@ def main(argv=None):
     print("\nr_100          = Pearson r over every matched pair")
     print("r_100_w        = the same pairs as r_100 -- NO segments filtered out -- but weighted")
     print("                 by w = 1/(sterr_early^2 + sterr_late^2).  Not disattenuation")
-    print("r_98           = unweighted Pearson r for the bulk")
-    print("cut_98         = smallest excluded |s| in the first measurement")
+    print(f"{BULK_R:<15}= unweighted Pearson r for the bulk")
+    print(f"{BULK_CUT:<15}= smallest excluded |s| in the first measurement")
     print("kind           = 'fit variant' (two fits of one timepoint) or 'evolved' (a transition)")
     print("delta_gen      = elapsed generations")
     print("n_fixed_mut    = mutations fixed during the interval, from ltee_muts (8 / 22 / 30)")

@@ -8,9 +8,9 @@ from that ancestor.
        by Inkscape to figs_paper/fig4_schematic.pdf (only when that PDF is missing or older than
        the SVG) and placed into the page with PyMuPDF.
     B  REL606 (LB)   -- Limdi ancestor, 3488 genes above the cut.
-    C  REL607 (DM25) -- Couce 0K ancestor, 13258 segments above the cut.
+    C  REL606 (DM25) -- Couce 0K sample, 13247 segments above the cut.
 
-    D  ARA-1  (LB)   -- Limdi REL606 -> Ara-1 at 50K, assayed in LB.
+    D  ARA-1  (LB)   -- Limdi REL606 -> Ara-1 at 50K, assayed in DM25.
     E  ARA+2  (DM25) -- Couce Ara+2, 0K -> 15K, assayed in DM25.
 
 The column pairing is not decorative.  The walk in each bottom panel is simulated in the
@@ -67,7 +67,7 @@ all probes (r100) and the probes surviving a cut of the largest-|s| ancestral ef
 defined once from the noisy ancestral measurement and then held fixed.
 
 Panel D cuts at p* = 11.25%, the pooled half-max edge of the ten retained Limdi lineages, read
-from Table S5 (row ``pooled``) -- the same cut as the Limdi panels of fig2.  Panel E cuts 2%,
+from Table S5 (row ``pooled``) -- the same cut as the Limdi panels of fig2.  Panel E cuts 4%,
 since the Couce effects are compact enough that a 10% cut would reach inside the bulk.  The
 subsets are labelled rho_All and rho_Bulk, as in fig2.  Both rank on |s| and drop the
 LARGEST-magnitude fraction, not the signed effect.  Every cache carries a wider ladder than
@@ -106,10 +106,7 @@ column whose t = 0 would not be a replicate.  Better absent than misleading.
 
 Panel E carries two sets of dots.  The right-hand set sits at 30 fixed mutations, the 0K ->
 15K interval; the left-hand set at 9 is the short 0K -> 2K leg.
-(The main text quotes roughly 8 fixed mutations for the 0-2K interval, so the left-hand dots
-are that leg and the right-hand ones are the cumulative count by 15K; keep the two consistent
-when the caption is written.)  The t = 9 correlations are stated in ``PANELS``
-rather than recomputed here -- see the comment on that marker.
+Both markers are computed from the matched segment measurements at the displayed cutoff.
 
 Panel D instead puts its dots at the right-hand edge, labelled with the substitution
 count they really correspond to, so that their position is not read as a claim about how many
@@ -202,7 +199,7 @@ HEAVY_COLOR, CANONICAL_COLOR = (
 # reusing one palette across both would invite the reader to carry a meaning between them.
 
 # ─────────────────────────────── Fit configuration ────────────────────────────────
-LB_LOWER_CUT = -0.5          # the LB assay stops resolving below this
+LB_LOWER_CUT = -0.5          # the Limdi dataset stops resolving below this
 DM25_LOWER_CUT = -0.2        # the DM25 assay stops resolving below this
 N_BOUNDS = (2.0, 500.0)
 R_BOUNDS = (1.0e-5, 5.0)
@@ -267,7 +264,7 @@ DATASETS = {
         "title": "Couce 0K ancestor",
         "load": couce_effects,
         "lower_cut": DM25_LOWER_CUT,
-        "panel_title": "REL607 (DM25)",
+        "panel_title": "REL606 (DM25)",
         "xlim": (-0.245, 0.102),
         "fine_bin_width": 0.0020,
         "min_count": 12,
@@ -676,7 +673,7 @@ def load_or_fit(refit):
 # column holds it, so a panel cannot silently draw a different subset under the old label.
 #
 # Panel D cuts at the pooled Limdi half-max edge p* from Table S5, as fig2 D-E do; panel E cuts
-# 2%.  The walk caches must hold both fractions -- see ``cmn_walksim.TAIL_EXCLUSIONS``.
+# 4%.  The walk caches must hold both fractions -- see ``cmn_walksim.TAIL_EXCLUSIONS``.
 def limdi_half_max_cut():
     """The pooled half-max edge p* from Table S5, as a fraction."""
     with open(HALF_MAX_TABLE, newline="") as fh:
@@ -709,20 +706,15 @@ PANELS = (
     {
         "transition": "couce_0K_15K",
         "title": "ARA+2 (DM25)",
-        # The 2% Couce cut matches Figure 2F, Figure S15 and Table S2's r_98.
-        "fractions": (0.00, 0.02),
+        # The 4% Couce cut matches Figure 2F, Figure S15 and Table S2's r_96.
+        "fractions": cmn_exper.DM25_EXCLUSIONS,
         # Terminated walks are held at their peak, so all 500 contribute throughout.
         "display_steps": 35,
         # Ticks every 5 steps, matching D, rather than finish_axis's default of 10 past 25.
         "tick_spacing": 5,
         # Its cut differs from D's, so it carries its own colour key.
         "legend": "cuts",
-        # The fixed-mutation count the 0K -> 15K cache was built around, plus the
-        # shorter 0K -> 2K leg.  The second marker's correlations are supplied
-        # directly rather than recomputed from the segment tables: they come from
-        # the same ranked-|s| ladder, so they carry the same meaning as the ones
-        # ``empirical_ladder`` returns, and they are keyed by retained fraction to
-        # match this panel's cuts (r100 and r98).
+        # Compare both measured intervals with the same 0K-starting walk.
         # NO t = 0 marker here, unlike D.  The Couce release publishes no replicate
         # of a timepoint; its only same-background pair is fitted1 against fitted2, two fits
         # of the SAME read counts, whose disagreement is 0.29x the published per-segment
@@ -730,7 +722,7 @@ PANELS = (
         # pinned at the top of the frame, reading as an assay far more reproducible than
         # Limdi's when it is really the only column whose t = 0 is not a replicate at all.
         "markers": ({"time": 30, "pair": ("couce", "0K", "15K")},
-                    {"time": 9, "ladder": {"r100": 0.48, "r98": 0.25}}),
+                    {"time": 9, "pair": ("couce", "0K", "2K")}),
     },
 )
 
@@ -806,14 +798,7 @@ def control_ladder(pop, exclusions):
 
 
 def marker_ladder(marker, exclusions):
-    """One marker's ``{cut key: r}``: stated in the panel, tabulated, or measured here."""
-    if "ladder" in marker:
-        missing = [cmn_walkpanel.cut_key(excluded) for excluded in exclusions
-                   if cmn_walkpanel.cut_key(excluded) not in marker["ladder"]]
-        if missing:
-            raise SystemExit(f"Marker at t={marker['time']} has no value for "
-                             + ", ".join(missing))
-        return marker["ladder"]
+    """Compute measured correlations using the same exclusions as the plotted curves."""
     if "control" in marker:
         return control_ladder(marker["control"], exclusions)
     return empirical_ladder(marker["pair"], exclusions)
@@ -988,10 +973,8 @@ def build_autocorr_row(axes):
         for (time, ladder, _), marker in zip(ladders, panel["markers"]):
             if "pair" in marker:
                 source = "/".join(marker["pair"])
-            elif "control" in marker:
-                source = f"control {marker['control']} green -> red"
             else:
-                source = "stated"
+                source = f"control {marker['control']} green -> red"
             print(f"{panel['title']} {source} at t={time}: measured "
                   + ", ".join(f"{key}={value:+.3f}" for key, value in ladder.items())
                   + "   simulated observed "

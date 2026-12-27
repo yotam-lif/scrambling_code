@@ -26,7 +26,10 @@ LIMDI_DIR = os.path.join(
 LIMDI_META = os.path.join(DATA_DIR, "data_limdi", "Metadata", "all_metadata_REL606.txt")
 
 # ── dataset structure ─────────────────────────────────────────────────────────
-# Couce Ara+2 lineage: three sequenced timepoints (0K == the REL607 ancestor).
+# Couce DM25 only. Rank matched segments by the absolute earlier effect (Fig. S7D).
+DM25_EXCLUSIONS = (0.0, 0.04)
+
+# Couce Ara+2 lineage: three sequenced timepoints (0K is the R table, labeled REL606 in the archive).
 COUCE_FILES = {"0K": "Rfitted_fil.txt", "2K": "2Kfitted_fil.txt", "15K": "15Kfitted_fil.txt"}
 COUCE_INTERVALS = (("0K", "2K"), ("2K", "15K"))          # consecutive transitions
 COUCE_SPAN = ("0K", "15K")                               # the whole lineage, end to end
@@ -87,12 +90,9 @@ def _couce_clean(name):
 
 # The release publishes THREE fits of the same five read-count timepoints per segment --
 # ``fitted`` / ``fitted1`` / ``fitted2``, each with its own ``sterr`` / ``pval`` / ``rmse``.
-# ``fitted`` is the plain log-frequency slope: regressing log(count / library total) on the
-# timepoint index reproduces it at r = 0.9999, with a scale of 0.150 = 1/6.644 that identifies
-# the units as per-generation at log2(100) generations per daily 1:100 transfer.  ``fitted1``
-# (which the authors' own scripts and every analysis here use) and ``fitted2`` are variants of
-# that same regression; the release documents neither, and no subset of the five timepoints
-# reproduces either one better than the full set does.
+# Ara+2/2. Fitness estimation/fitting.R regresses log abundance relative to a reference
+# against generations. The three fits use equal weights, the abundance ratio, and its
+# square, respectively. The default for this project is fitted1. See data/README_data.md.
 #
 # THEY ARE NOT INDEPENDENT REPLICATES.  If they were, ``fitted1 - fitted2`` would have spread
 # sqrt(sterr1^2 + sterr2^2); it is 0.37-0.45 times that at all three timepoints, because the two

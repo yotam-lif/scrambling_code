@@ -2664,11 +2664,12 @@
   <title
      id="title14">Experimental datasets and insertion libraries across evolution</title>
   <desc
-     id="desc14">Experimental datasets in panel A; vertically aligned ancestral and evolved backgrounds and matched-size bunched insertion libraries in panel B. Enlarged quantitative fitness indicators retain the original values and colors. Panel C is reserved.</desc>
+     id="desc14">Panel A shows ancestral and evolved backgrounds and their insertion libraries. Panel B shows the experimental datasets. Panel C shows how insertion libraries sample local fitness landscapes.</desc>
   <g
-     id="panel-a"
+     id="panel-b"
+     transform="translate(713.9166,0)"
      inkscape:groupmode="layer"
-     inkscape:label="A — Experimental datasets">
+     inkscape:label="B — Experimental datasets">
     <text
        x="16"
        y="35"
@@ -2679,7 +2680,7 @@
        id="text14"><tspan
          x="16"
          dy="0"
-         id="tspan14">A</tspan></text>
+         id="tspan14">B</tspan></text>
     <g
        id="lb-dataset"
        transform="translate(26,36) scale(0.94)"
@@ -3966,9 +3967,10 @@
     </g>
   </g>
   <g
-     id="panel-b"
+     id="panel-a"
+     transform="translate(-503,0)"
      inkscape:groupmode="layer"
-     inkscape:label="B — Background evolution and insertion libraries">
+     inkscape:label="A — Background evolution and insertion libraries">
     <text
        x="519"
        y="35"
@@ -3979,7 +3981,7 @@
        id="text34"><tspan
          x="519"
          dy="0"
-         id="tspan34">B</tspan></text>
+         id="tspan34">A</tspan></text>
     <g
        id="ancestor-background-ancestor-mutant-1"
        transform="translate(645,130) scale(0.7)">
@@ -5863,7 +5865,7 @@
     </g>
   </g>
   <path
-     d="M 494.5417,26.001697 V 670"
+     d="M 705.4583,26.001697 V 670"
      fill="none"
      stroke="#c4cdd4"
      stroke-width="0.915777"

@@ -151,9 +151,9 @@ FIT_JSON = os.path.join(cmn_simcache.SHARED_DIR, "fgm_fits.json")
 CACHE_VERSION = 4
 
 # 0.1125 is the pooled half-max edge p* of the ten retained Limdi lineages (Table S5, row
-# ``pooled``), the Limdi cut of Figures 2 and 4. Both figures use 0.02 for Couce. Figure 4
+# ``pooled``), the Limdi cut of Figures 2 and 4. Both figures use 0.04 for Couce. Figure 4
 # reads p* from Table S5 and ``column_for`` fails if this ladder no longer holds it.
-TAIL_EXCLUSIONS = (0.00, 0.02, 0.03, 0.05, 0.10, 0.1125)
+TAIL_EXCLUSIONS = (0.00, 0.02, 0.03, cmn_exper.DM25_EXCLUSIONS[1], 0.05, 0.10, 0.1125)
 EXCLUSION_MODE = "magnitude"
 
 DEFAULT_REPLICATES = 500
@@ -361,7 +361,7 @@ _COUCE_SUBSTITUTIONS = {("0K", "2K"): 8, ("0K", "15K"): 30, ("2K", "15K"): 22}
 
 def _build_registry() -> dict[str, Transition]:
     registry: dict[str, Transition] = {}
-    # LB.  Both ancestors were assayed in LB and every 50K clone descends from one of them,
+    # LB dataset. Each 50K clone descends from one of the two Limdi ancestors,
     # so the walk model is set by the ancestor and only the observation layer differs between
     # the six clones sharing it.  Walks write NaN past their peak; a 50K clone's substitution
     # count is far outside any SSWM walk, so these are read at the plateau.
@@ -557,7 +557,7 @@ def column_for(cache: dict[str, object], fraction: float) -> int:
     """The column index holding one exclusion fraction, looked up BY VALUE.
 
     Figures 4 and S15 use the full library plus a single cut, p* (Table S5, 11.25%) for
-    Limdi and 2% for Couce. Selecting a rung by its column
+    Limdi and 4% for Couce. Selecting a rung by its column
     number is the one mistake in this pipeline that produces a plausible wrong answer instead
     of an error: an index copied from one cache to another silently draws a different subset
     under the old label.  So callers name the fraction and this finds it.
@@ -665,7 +665,7 @@ def empirical_ladder(profile: NoiseProfile, exclusions=TAIL_EXCLUSIONS,
 
 
 def cut_key(excluded: float) -> str:
-    """``r100``/``r98``/``r90``: the retained percentage, not the dropped one."""
+    """``r100``/``r96``/``r90``: the retained percentage, not the dropped one."""
     return f"r{int(round(100 * (1.0 - excluded)))}"
 
 # ──────────────────────────────── One replicate ───────────────────────────────────

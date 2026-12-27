@@ -32,7 +32,7 @@ LEGEND.  One boxed key for the whole sheet, in the two empty cells of the last r
 mean ± 1 SD / measured, then rho_All / rho_Bulk as fig2 and Figure 4 name the subsets. Figure 4 keeps its keys
 inside a panel, but at four panels to a row there is no corner of a panel the curves leave
 free.  One key serves every row because the subsets are named, not
-numbered: rho_Bulk is the p* cut in LB and the 2% cut in DM25, in the same colour either way,
+numbered: rho_Bulk is the p* cut in LB and the 4% cut in DM25, in the same colour either way,
 and the caption gives both fractions.
 
 WHAT EACH PANEL DRAWS.  Figure 4's bottom row, through the same ``cmn_walkpanel.draw``: the
@@ -58,7 +58,7 @@ substitution count itself.
 
 SUBSETS.  Two per panel, as in Figure 4: the whole library (rho_All), and the library minus its
 largest-|s| ancestral fraction (rho_Bulk) -- in LB the pooled Limdi half-max edge p* from Table S5
-(also fig2 D-E and figs S10-S11); in DM25 2%, since the Couce effects are compact enough that a
+(also fig2 D-E and figs S10-S11); in DM25 4%, since the Couce effects are compact enough that a
 10% cut would reach inside the bulk.
 
 Reads the walk caches in cache/shared/fgm_ht (``cmn_walksim``); a missing one is simulated on
@@ -94,7 +94,7 @@ mpl.rcParams['legend.fontsize'] = 16
 
 OUT_DIR = os.path.join(_REPO_ROOT, "figs_paper")
 
-# Per-medium display rules, Figure 4's: the pooled p* in LB and 2% in DM25.  ``steps`` is
+# Per-medium display rules, Figure 4's: the pooled p* in LB and 4% in DM25.  ``steps`` is
 # Figure 4's 20 for LB -- the walks peak after a median of about 18 steps and write NaN
 # afterwards, so the last few steps already run over fewer than all 500, which the console
 # reports -- while the DM25 walks are held at their peak and all contribute.
@@ -102,7 +102,7 @@ DISPLAY = {
     "LB":   {"fractions": (0.00, limdi_half_max_cut()), "steps": 20},
     # 25 rather than Figure 4's 35: the only DM25 interval left here is 2K -> 15K, whose
     # substitution count is 22, and a frame wider than the marker it carries is empty space.
-    "DM25": {"fractions": (0.00, 0.02), "steps": 25},
+    "DM25": {"fractions": cmn_exper.DM25_EXCLUSIONS, "steps": 25},
 }
 
 # Frame reaching below zero rather than clipping a star off the bottom of the sheet.  r = 1 is

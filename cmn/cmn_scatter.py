@@ -110,9 +110,7 @@ def apply_style():
 # ─────────────────────────────────── Parameters ──────────────────────────────────
 # One partition per panel: the fraction of pairs with the LARGEST |x| that is dropped.  Limdi
 # knockouts spread over |s| up to 0.65, so 10% still leaves the cut well outside the bulk.  The
-# Couce and Ascensao effect distributions are an order of magnitude more compact -- their 5th
-# percentile already sits inside the bulk -- so those panels drop 2% instead, the largest
-# fraction there that is still only large-effect points.
+# Ascensao panels use the shallow 2% cut. Couce uses cmn_exper.DM25_EXCLUSIONS.
 MAGNITUDE_EXCLUSIONS = (0.00, 0.10)
 SHALLOW_MAGNITUDE_EXCLUSIONS = (0.00, 0.02)
 

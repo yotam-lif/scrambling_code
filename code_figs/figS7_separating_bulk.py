@@ -1,19 +1,19 @@
 r"""Figure S7: choosing the partition between the correlated tail and the scrambled bulk.
 
-Illustrates the SI section "Separating the bulk" (sections_si/7-separating_bulk.tex in the paper
+Illustrates the SI section "Separating the bulk" (sections_si/8-separating_bulk.tex in the paper
 repo).  Mutations are ranked by |ancestral effect|, the largest P percent are excluded, and the
 Pearson rho between ancestral and evolved effects is recomputed on what is left.
 
     A  One LB lineage (REL606 -> ARA-3, not shown in figs 2, S10), drawn as in fig 2D-F: a
        density map with the bulk at the P used in the paper outlined.  The large-effect tail
        follows the identity line, the bulk is a cloud at the origin.
-    B  rho against P for the ten retained LB lineages (grey) and their mean (purple).
-    C  The rate drho/dP of the same curves.  P* is where the mean falls fastest, and the
+    B  The LB rate drho/dP against P.  P* is where the mean falls fastest, and the
        partition P is the first point past P* where the rate is below half its maximum.  The
        band is the 95% bootstrap interval of P.
-    D  The same rate for DM25 (Couce Ara+2 lineage).  It is steepest at the smallest P at which
+    C  rho against P for the ten retained LB lineages (grey) and their mean (dark red).
+    D  drho/dP for DM25 (Couce Ara+2 lineage).  It is steepest at the smallest P at which
        the rate is defined, so there is no interior P* and the rule cannot be applied; the
-       dashed line is the P = 2% chosen by eye.
+       dashed line is the P = 4% chosen by eye.
 
 NOTATION follows the SI text: P* is the steepest point and P the partition.  Table S5 and the
 other scripts in this repo call the partition ``p_star``.
@@ -62,11 +62,11 @@ SEED = 0
 EXAMPLE = ("REL606", "Ara-3")                # panel A
 LB_EXCLUDED = ("Ara-2", "Ara+4")             # dropped by Couce et al. on quality grounds
 
-DM25_TRANSITIONS = (("0K", "2K", "#257de0"), ("0K", "15K", "#f47230"), ("2K", "15K", "#00b894"))
-DM25_P = 100 * cmn_scatter.SHALLOW_MAGNITUDE_EXCLUSIONS[1]
+DM25_TRANSITIONS = (("0K", "2K"), ("0K", "15K"), ("2K", "15K"))
+DM25_P = 100 * cmn_exper.DM25_EXCLUSIONS[1]
 
 LINEAGE_COLOR = "#BDBDBD"
-MEAN_COLOR = cmn_scatter.EXCLUDED_COLOR      # the purple of panel A's density map
+MEAN_COLOR = "#941F1F"                       # dark red for the LB mean in B and C
 GUIDE_COLOR = "#444444"
 ANNOT_FS = 15
 BULK_LEADER = (8, 55)                        # panel A, as in fig 2E
@@ -178,7 +178,7 @@ def main():
 
     fig, axes = plt.subplots(2, 2, figsize=(13.5, 13.5))
     fig.subplots_adjust(wspace=0.36, hspace=0.36)
-    ax_scatter, ax_r, ax_rate, ax_dm25 = axes.flat
+    ax_scatter, ax_rate, ax_r, ax_dm25 = axes.flat
 
     # A: what the partition separates
     x, y = pairs[EXAMPLE[1]]
@@ -188,19 +188,7 @@ def main():
         exclusions=(0.0, p_edge / 100), r_labels=cmn_scatter.R_LABELS, show_inset=False)
     cmn_scatter.finish_density_panel(ax_scatter, x, y, correlations, leader=BULK_LEADER)
 
-    # B: rho falls while the tail is removed, then flattens
-    for r in retained:
-        ax_r.plot(P_GRID, r, color=LINEAGE_COLOR, lw=1.2, zorder=1)
-    draw_partition(ax_r, p_edge, interval)
-    draw_mean(ax_r, mean_r, [edge])
-    ax_r.text(p_edge + 0.9, 0.93, rf"$P={p_edge:.2f}\%$", fontsize=ANNOT_FS, va="center")
-    ax_r.set_ylim(0, 1)
-    ax_r.legend(handles=[Line2D([], [], color=LINEAGE_COLOR, lw=1.5, label="Single lineage"),
-                         Line2D([], [], color=MEAN_COLOR, lw=3, label="Mean")],
-                loc="upper right", bbox_to_anchor=(1.03, 0.88), frameon=False)
-    finish_curve_axes(ax_r, r"Pearson correlation, $\rho$", "LB, ten lineages")
-
-    # C: the half-maximum rule
+    # B: the half-maximum rule
     for r in retained:
         ax_rate.plot(P_GRID, rate_of_change(r), color=LINEAGE_COLOR, lw=1.0, alpha=0.7, zorder=1)
     draw_partition(ax_rate, p_edge, interval)
@@ -217,8 +205,21 @@ def main():
     ax_rate.set_ylim(*RATE_LIMITS)
     finish_curve_axes(ax_rate, r"Rate of change, $d\rho/dP$ (per %)", "LB, ten lineages")
 
+    # C: rho falls while the tail is removed, then flattens
+    for r in retained:
+        ax_r.plot(P_GRID, r, color=LINEAGE_COLOR, lw=1.2, zorder=1)
+    draw_partition(ax_r, p_edge, interval)
+    draw_mean(ax_r, mean_r, [edge])
+    ax_r.text(p_edge + 0.9, 0.93, rf"$P={p_edge:.2f}\%$", fontsize=ANNOT_FS, va="center")
+    ax_r.set_ylim(0, 1)
+    ax_r.legend(handles=[Line2D([], [], color=LINEAGE_COLOR, lw=1.5, label="Single lineage"),
+                         Line2D([], [], color=MEAN_COLOR, lw=3, label="Mean")],
+                loc="upper right", bbox_to_anchor=(1.03, 0.88), frameon=False)
+    finish_curve_axes(ax_r, r"Pearson correlation, $\rho$", "LB, ten lineages")
+
     # D: no interior maximum in DM25
-    for early, late, color in DM25_TRANSITIONS:
+    colors = plt.cm.viridis(np.linspace(0.12, 0.76, len(DM25_TRANSITIONS)))
+    for (early, late), color in zip(DM25_TRANSITIONS, colors):
         rate = rate_of_change(exclusion_curve(*matched_pair(
             cmn_exper.load_couce_segment_series(early), cmn_exper.load_couce_segment_series(late))))
         ax_dm25.plot(P_GRID, rate, color=color, lw=2.2, label=f"{early} → {late}")

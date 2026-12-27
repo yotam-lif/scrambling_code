@@ -45,7 +45,7 @@ Row 2 (D-F)  Paired-effect scatters with nested ancestor-defined tail exclusions
     in this repo).
     One panel-wide cut rather than Ara+2's own edge, so D is cut at the same fraction as the
     transition it calibrates and neither rests on one lineage's noisier edge. F drops the
-    largest 2% of |ancestral effect|, matching Table S2 and Figures 4E and S15.
+    largest 4% of |ancestral effect|, matching Table S2 and Figures 4E and S15.
     The exclusion is defined only from the x
     (ancestor/control) measurement and never from y, so the retained subset is not
     conditioned on the outcome whose correlation is reported.  Ranking on |s| rather than on
@@ -154,7 +154,7 @@ def couce_histogram(threshold):
 # ─────────────────────────────────────  Figure  ───────────────────────────────────
 def main():
     limdi_exclusions = (0.0, limdi_half_max_cut())
-    couce_exclusions = cmn_scatter.SHALLOW_MAGNITUDE_EXCLUSIONS
+    couce_exclusions = cmn_exper.DM25_EXCLUSIONS
     couce_anc, couce_evo = load_couce_pair()
     control_green, control_red = cmn_exper.limdi_channel_series("REL607")
     control_green = np.asarray(control_green, dtype=float)

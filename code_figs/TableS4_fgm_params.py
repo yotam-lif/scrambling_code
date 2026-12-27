@@ -11,7 +11,7 @@ background, and there are exactly four of them:
 
   REL606 (Limdi, LB)      the founder of the six Ara-N transitions in TableS1
   REL607 (Limdi, LB)      the founder of the six Ara+N transitions in TableS1
-  Couce 0K (REL607, DM25) the early side of 0K -> 2K and 0K -> 15K in TableS2
+  Couce 0K (REL606, DM25) the early side of 0K -> 2K and 0K -> 15K in TableS2
   Couce 2K (DM25)         the early side of 2K -> 15K in TableS2
 
 The two Limdi ancestors are separate rows rather than one because they are separate strains --
@@ -124,13 +124,12 @@ COLUMNS = ["dataset", "background", "assay", "N", "s_min", "s_max",
            "heavy_n_walk", "heavy_r_walk", "heavy_sigma_walk", "heavy_mu_walk",
            "dloglik_heavy_minus_canon"]
 
-# The four fitted backgrounds, in the order the paper meets them, with the medium each DFE was
-# measured in.  The key is the entry name in fgm_fits.json; the label is what the row is
-# called here, which is the strain rather than the fit-file key.
+# The assay field uses the paper's LB and DM25 dataset names. Both competitions
+# took place in DM25. See data/README_data.md for the starting samples.
 ROWS = (
     ("limdi_REL606", "Limdi", "REL606", "LB"),
     ("limdi_REL607", "Limdi", "REL607", "LB"),
-    ("couce_0K", "Couce", "REL607 (0K)", "DM25"),
+    ("couce_0K", "Couce", "REL606 (0K)", "DM25"),
     ("couce_2K", "Couce", "ARA+2 (2K)", "DM25"),
 )
 
@@ -357,7 +356,7 @@ def latex_table(rows):
         r"    \label{tab:fgm-params}",
         r"    \begin{tabular}{lllrlrrrrr}",
         r"        \toprule",
-        r"        Data & Background & Medium & $N$ & Model & $n$ & $r$ & $\sigma$"
+        r"        Data & Background & Assay & $N$ & Model & $n$ & $r$ & $\sigma$"
         r" & $\mu$ & $\Delta\ell$ \\",
         r"        \midrule",
     ]
@@ -390,7 +389,7 @@ def main(argv=None):
 
     print("\nFGM fits, integer n, assay-specific lower cuts, no error convolution")
     print("parentheses give the continuous-n optimum the integer was profiled around")
-    header = (f"{'data':<7}{'background':<14}{'medium':<7}{'N':>7}"
+    header = (f"{'data':<7}{'background':<14}{'assay':<7}{'N':>7}"
               f"{'canon n':>12}{'r':>8}{'sigma':>9}{'loglik':>11}"
               f"{'heavy n':>12}{'r':>8}{'sigma':>9}{'mu':>8}{'loglik':>11}{'dloglik':>10}")
     print(header)

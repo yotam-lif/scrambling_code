@@ -5,42 +5,13 @@ effects (DFE) is scrambled along adaptive walks. Each figure and table has one s
 `code_figs/`. The scripts share a library in `cmn/` and write the paper figures to
 `figs_paper/`.
 
-## TODO
-
-### On the machine with the Ascensao data
-
-Only figS12, figS13 and Table S3 need `data/data_ascensao/`, which is missing here. Get the
-current code onto that machine first, then run from the repo root:
-
-```
-python code_figs/figS12_ascensao_evolved.py
-python code_figs/figS13_ascensao_controls.py
-python code_figs/TableS3_ascensao_autocorr.py
-```
-
-- [ ] **figS12, figS13:** in the current PDFs the correlation symbol was changed from r to ρ by
-  editing the PDF. The scripts already write ρ, so the new figures should look the same and
-  report the same correlations. Copy both to `figs/` in the paper repo.
-- [ ] **Table S3:** the CSV should come out unchanged. The table in the paper is typed by hand in
-  `sections_si/figs.tex`; its MNO, S rep. 1–rep. 2 row reads 0.954 and 0.817, but figS13D shows
-  0.953 and 0.816. The CSV has 0.9535 and 0.8165, so the table was probably rounded twice.
-- [ ] **Data:** add `data/data_ascensao/` to git, with the script that builds it
-  (`data/data_ascensao_2/build_monoculture_from_repo.py`).
-- [ ] **figS1 SVG:** add `code_figs/ext_svg/figS1_nk_blocks.svg` to git. It is also only on the
-  other machine; the figure itself doesn't need a rerun.
-
-### On any machine
-
-- [ ] **figS2:** rerun the full figure, including the slow p=3 (N=500) and p=4 (N=300) p-spin
-  walks. The committed PDF predates the local simulations.
-
 ## Layout
 
 ```
 cmn/                 shared library: models, simulation cache, data loaders, panels
 code_figs/           one script per paper figure or SI table
   ext_svg/           hand-drawn SVG sources of the fig1, fig4 and figS1 schematics
-data/                experimental data only, and the SI tables as CSV
+data/                experimental inputs, source archives, and SI tables as CSV
 figs_paper/          the figure PDFs as used in the paper
 cache/               results of local runs: simulations and the FGM fits (not versioned; see below)
 ```
@@ -53,17 +24,30 @@ Run each script from the repo root, for example:
 python code_figs/figS9_fgm_vs_sk.py
 ```
 
-Each figure script writes `figs_paper/<script name>.pdf`. Each table script writes
-`data/<script name>.csv`; give `--out` to write the table somewhere else.
+Each figure script writes `figs_paper/<script name>.pdf`. Tables S1–S4 default to
+`data/<script name>.csv` and accept `--out`. See below for Table S5.
 
-**Requirements.** The code was run with Python 3.13 and these packages: numpy, scipy,
-matplotlib, pandas, seaborn, cmasher, and PyMuPDF (`fitz`, used by fig4). Inkscape is needed
-to export the SVG schematics of fig4 and figS1.
+**Requirements.** The code was run with Python 3.13 and 3.14 and these packages: numpy, scipy,
+matplotlib, pandas, seaborn, cmasher, and PyMuPDF (`fitz`, used by fig1 and fig4).
+
+### SVG figures
+
+Save edits to the SVGs in `code_figs/ext_svg/` and run the corresponding Python
+script. It calls Inkscape in the background and writes the PDF to `figs_paper/`.
+Inkscape must be installed. No manual PDF export is needed.
+
+```sh
+python code_figs/fig1_overview.py
+python code_figs/figS1_nk_blocks.py
+python code_figs/fig4_autocorrelation.py
+```
+
+Fig. 4 refreshes its schematic when the SVG is newer and assembles the full figure.
+Fig. 3 generates its own temporary SVG in Python and ignores any saved SVG copy.
 
 ### Simulations and the cache
 
-`data/` holds only experimental data. Everything the scripts compute themselves goes in
-`cache/` at the repo root: the simulations and the FGM fits of the ancestral DFEs. That
+The scripts cache simulations and FGM fits of the ancestral DFEs in `cache/` at the repo root. That
 directory is in `.gitignore`, so a fresh clone starts with it empty.
 
 - **On a run:** if the cache file exists, it is loaded and nothing is simulated. If it doesn't,
@@ -90,15 +74,15 @@ fits and finds the file missing (fig4, figS15, Table S4) runs the fit first
 bit-reproducible across SciPy versions, so a refit can move the fitted values, and with them
 Table S4 and the walk caches, slightly. `fig4_autocorrelation.py --refit` redoes it.
 
-### Data that is not in the repo
+### Experimental inputs
 
-Some scripts need data that is too large to version, or that is missing:
+See the [data guide](data/README_data.md) for sources, file formats, matching rules and
+instructions for restoring missing inputs. A fresh clone includes the Ascensao monoculture
+CSVs and their builder. Place the Limdi release under `data/data_limdi/`.
 
-| Path | Used by | Status |
-|---|---|---|
-| `data/data_limdi/` | fig2, fig4, figS8, S10, S11, S15, Tables S1 and S4 | The Limdi et al. Tn-seq data release (about 130 MB). Place it here. |
-| `data/data_ascensao/` | figS12, figS13, Table S3 | Tidy CSVs of the Ascensao et al. monocultures, on the other machine (see TODO). `TableS3_ascensao_autocorr.csv` is committed. |
-| `code_figs/ext_svg/figS1_nk_blocks.svg` | figS1 | On the other machine (see TODO). The committed `figs_paper/figS1_nk_blocks.pdf` is the figure. |
+REL607 founded Ara+2. The Limdi comparisons use REL607 for the Ara+ lines, while
+the Couce 0K sample is REL606. See [assay labels](data/README_data.md#assay-labels-in-the-figures)
+for the source records and the meaning of the LB and DM25 dataset names.
 
 ## `code_figs/`: figures and tables
 
@@ -106,40 +90,39 @@ Some scripts need data that is too large to version, or that is missing:
 
 | Script | Produces | Inputs |
 |---|---|---|
+| `fig1_overview.py` | **Fig. 1.** Insertion libraries (A), experimental datasets (B) and local fitness landscapes (C). | `ext_svg/fig1_overview.svg` |
 | `fig2_scrambling_exper_res.py` | **Fig. 2.** Row 1 (A–C): Couce Ara+2 0K→2K fate bars and subset DFEs. Row 2 (D–F): paired-effect density scatters for the REL607 isogenic control, REL607→Ara+2 at 50K, and Couce 0K→2K. | `data_couce/`, `data_limdi/`, `TableS5_limdi_half_max.csv` |
 | `fig3_scrambling_explanation.py` | **Fig. 3** schematic: a Gaussian landscape with scrambling and contour overlays. Built as an SVG and exported to `figs_paper/fig3_scrambling_explanation.pdf` with Inkscape. | none |
-| `fig4_autocorrelation.py` | **Fig. 4:** the prediction-pipeline schematic; two ancestral DFEs (Limdi REL606, Couce 0K) with canonical and heavy-tailed FGM fits; and walk-autocorrelation panels (Ara-1 in LB, Couce 0K→15K in DM25). It fits the DFEs into `cache/shared/fgm_fits.json`; `--refit` redoes the fits. | `data_limdi/`, `data_couce/`, `TableS5_limdi_half_max.csv`, `ext_svg/fig4_prediction_pipeline_schematic.svg` (exported to `figs_paper/fig4_schematic.pdf`), FGM walk caches |
-
-Fig. 1 (`figs_paper/fig1_overview.pdf`) has no script; its source is `code_figs/ext_svg/fig1_overview.svg`.
+| `fig4_autocorrelation.py` | **Fig. 4:** the prediction-pipeline schematic; two ancestral DFEs (Limdi REL606, Couce 0K) with canonical and heavy-tailed FGM fits; and walk-autocorrelation panels (Limdi Ara-1, Couce 0K→15K). It fits the DFEs into `cache/shared/fgm_fits.json`; `--refit` redoes the fits. | `data_limdi/`, `data_couce/`, `TableS5_limdi_half_max.csv`, `ext_svg/fig4_prediction_pipeline_schematic.svg` (exported to `figs_paper/fig4_schematic.pdf`), FGM walk caches |
 
 ### Supplementary figures
 
 | Script | Produces | Simulations / inputs |
 |---|---|---|
-| `figS1_nk_blocks.py` | NK interaction-block schematic: loci on a ring with block B_a for K=4, and the block overlap m_ij. Exports the SVG with Inkscape; `--png` also writes a PNG. | `ext_svg/figS1_nk_blocks.svg` (missing) |
-| `figS2_nk_pspin_scramble.py` | Collapse of the log subset-DFE autocorrelation. Top: p-spin with p=2 (N=2000, 1000), p=3 (N=500), p=4 (N=300). Bottom: NK with K=4…64. Anchored at t₀ = 0% and 75%. | shared p-spin and NK walks |
+| `figS1_nk_blocks.py` | NK interaction-block schematic: loci on a ring with block B_a for K=4, and the block overlap m_ij. Exports the SVG with Inkscape; `--png` also writes a PNG. | `ext_svg/figS1_nk_blocks.svg` |
+| `figS2_nk_pspin_scramble.py` | Collapse of the log subset-DFE autocorrelation. Top: p-spin with p=2 (N=2000, 1000), p=3 (N=500), p=4 (N=300). Bottom: NK with K=4…64. Each set has 10 walks except p=4, which has 5. Anchored at t₀ = 0% and 75%. | shared p-spin and NK walks |
 | `figS3_fgm_pearson_validation.py` | Mean simulated and theoretical FGM Pearson correlations versus walk progress (%), for n = 4, 8, 16, 32 (1000 walks each). | `cache/figS3_…pkl` |
 | `figS4_fgm_radial_scrambling.py` | FGM radial scrambling: CV² of the radius, its mean decay, the radial scrambling time from frozen-axis walks, and the final radius against the pool size. | `cache/figS4_…pkl` |
 | `figS5_fgm_angular_scrambling.py` | FGM angular scrambling: the pure angular time from constant-radius walks, and the total time from free walks. | `cache/figS5_…pkl` |
 | `figS6_fgm_dfe_validation.py` | Theoretical FGM DFEs vs one simulated pool of N = 4000 mutations, canonical and heavy-tailed, for five parameter sets each; and the first-order σ/R expansion of the heavy-tailed DFE vs the exact one, in the bulk and in the deleterious tail. | `cache/figS6_fgm_dfe_validation.pkl` |
-| `figS7_separating_bulk.py` | The tail/bulk partition of the LB data: ρ and dρ/dP against the excluded percentage, the half-maximum rule that gives P = 11.25%, and the DM25 rate, which has no interior maximum. `--write-table` also rewrites Table S5. | `data_limdi/`, `data_couce/` |
-| `figS8_meas_error.py` | Measurement error vs \|s\| with a two-parameter fit, for REL606 and REL607 (LB) and REL607 (DM25, Couce 0K). | `data_limdi/`, `data_couce/` |
+| `figS7_separating_bulk.py` | The tail/bulk partition of the Limdi data: ρ and dρ/dP against the excluded percentage, the half-maximum rule that gives P = 11.25%, and the Couce rate, which has no interior maximum. `--write-table` also rewrites Table S5. | `data_limdi/`, `data_couce/` |
+| `figS8_meas_error.py` | Measurement error vs \|s\| with a two-parameter fit, for Limdi REL606 and REL607 and Couce 0K. | `data_limdi/`, `data_couce/` |
 | `figS9_fgm_vs_sk.py` | FGM vs SK (2×3): eigenmode weights, DFE variance, the q/V_G split, and the fraction of genotypes near the peak. `--sk-float {32,64}` sets the precision of the SK walks. | shared p-spin walks (N=1500), `cache/figS9_…pkl` (FGM walks, n=4) |
 | `figS10_limdi_evolved.py` | Ancestor→50K density scatters: REL607→Ara+5, Ara+6 and REL606→Ara-1, Ara-4. | `data_limdi/`, `TableS5_limdi_half_max.csv` |
 | `figS11_limdi_controls.py` | Green-vs-red isogenic controls: REL606, and the 50K clones Ara+2, Ara-3, Ara-6. | `data_limdi/`, `TableS5_limdi_half_max.csv` |
-| `figS12_ascensao_evolved.py` | Ascensao REL606 (R) → S/L ecotype scatters in the SLR, MNO and GHI environments. | `data_ascensao/` (missing) |
-| `figS13_ascensao_controls.py` | Ascensao replicate-1 vs replicate-2 controls. | `data_ascensao/` (missing) |
+| `figS12_ascensao_evolved.py` | Ascensao REL606 (R) → S/L ecotype scatters in the SLR, MNO and GHI environments. | `data_ascensao/` |
+| `figS13_ascensao_controls.py` | Ascensao replicate-1 vs replicate-2 controls. | `data_ascensao/` |
 | `figS14_scrambling_sim_res.py` | Fig. 2 row 1 for simulations: SK (N=2000), NK (N=2000, K=32) and FGM (n=4). | shared p-spin and NK walks, `cache/figS14_…pkl` |
-| `figS15_lineage_autocorr.py` | Fig. 4-style walk-autocorrelation panels for the other lineages: REL606→Ara-3/4/5/6, REL607→Ara+1/2/3/5/6 (LB), and Ara+2 2K→15K (DM25). | FGM walk caches, `data_limdi/`, `TableS5_limdi_half_max.csv` |
+| `figS15_lineage_autocorr.py` | Fig. 4-style walk-autocorrelation panels for the other lineages: REL606→Ara-3/4/5/6, REL607→Ara+1/2/3/5/6 (Limdi), and Ara+2 2K→15K (Couce). | FGM walk caches, `data_couce/`, `data_limdi/`, `TableS5_limdi_half_max.csv` |
 | `figS16_dfe_dynamics.py` | DFE waterfalls from 0% to 100% of the walk for p-spin (N=1500), NK (N=2000, K=8), and the canonical and heavy-tailed FGM. | shared p-spin and NK walks, `cache/figS16_…pkl` |
 
-### Supplementary tables (`data/*.csv`)
+### Supplementary tables (`data/Table*.csv`)
 
 | Script | Produces | Inputs |
 |---|---|---|
 | `TableS1_limdi_autocorr.py` | **Table S1:** Limdi LTEE, 12 evolved transitions and 14 green/red controls. All pairs and the 88.75% bulk from the pooled p* cut in Figs. S10–S11. | `data_limdi/`, `TableS5_limdi_half_max.csv` |
-| `TableS2_couce_autocorr.py` | **Table S2:** Couce Ara+2, 3 transitions and 3 fit variants. All pairs and the 98% bulk used in Figs. 2F, 4E and S15. | `data_couce/` |
-| `TableS3_ascensao_autocorr.py` | **Table S3:** Ascensao replicate controls and R→S/L transitions. All pairs and the 98% bulk used in Figs. S12–S13, with the f98 control ratio. | `data_ascensao/` (missing) |
+| `TableS2_couce_autocorr.py` | **Table S2:** Couce Ara+2, 3 transitions and 3 fit variants. All pairs and the 96% bulk used in Figs. 2F, 4E and S15. | `data_couce/` |
+| `TableS3_ascensao_autocorr.py` | **Table S3:** Ascensao replicate controls and R→S/L transitions. All pairs and the 98% bulk used in Figs. S12–S13, with the f98 control ratio. | `data_ascensao/` |
 | `TableS4_fgm_params.py` | **Table S4:** canonical and heavy-tailed FGM fits for Limdi REL606 and REL607 and Couce 0K and 2K, with Wald CIs and the parameters the walks were run at. `--latex` also prints the LaTeX table. | `cache/shared/fgm_fits.json`, walk-cache metadata |
 
 Two more CSVs:
@@ -182,16 +165,15 @@ a set ahead of time.
 
 ## `data/`: experimental data
 
-Only experimental data, and the SI tables made from it:
+[**Data guide**](data/README_data.md) covers the experiments, release files, loaders and derived tables.
 
-- **`data_couce/`:** Couce et al. fitness effects of the Ara+2 ancestor and of its 2K
-  and 15K clones (`*fitted_fil.txt`), their R analysis scripts, and two Python ports of those
-  plots (`overlapping_dfes.py`, `segben.py`). The ports are standalone and are run from inside
-  that folder.
-- **`data_ascensao_2/{GHI,MNO,PQT,SLR}/`:** Ascensao et al. effects per environment,
-  as `.npy` arrays: R, S and L backgrounds, plus gene names.
-- **`data_limdi/`** and **`data_ascensao/`:** not versioned; see "Data that is not in the repo".
-- **`*.csv`:** the SI tables (see above).
+- **`data_limdi/` and `data_couce/`** hold the two projects combined in
+  [Couce, Limdi et al. (Science, 2024)](Theory/Baym24.pdf). In filenames, Limdi
+  identifies the 50K gene panel and Couce identifies the Ara+2 segment series.
+- **`data_ascensao/` and `data_ascensao_2/`** hold monoculture CSVs and aligned NumPy
+  arrays from [Ascensao et al. (2023)](https://doi.org/10.1038/s41467-022-35677-5).
+- **`LTEE_mut_data_50K.csv`** lists clone mutations separately from the fitness assays.
+- **`Table*.csv`** files contain the supplementary results and a historical tail analysis.
 
 ## `figs_paper/`
 

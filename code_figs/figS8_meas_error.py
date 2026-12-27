@@ -2,8 +2,8 @@ r"""Figure S8: measurement error of the three ancestral libraries, and a two-par
 
 Figure 4 adds noise to the simulated walks by giving each simulated mutation the published error
 of the empirical gene at its own effect rank.  This figure shows that error against the effect
-for the three ancestors the walks of Figures 4 and S15 start from -- REL606 and REL607 in LB
-(Limdi) and REL607 in DM25 (Couce 0K) -- and a closed form that captures its whole s-dependence in each:
+for the three ancestral libraries used in Figures 4 and S15 -- REL606 and REL607 in the LB
+dataset (Limdi) and REL606 in the DM25 dataset (Couce 0K) -- and a closed form that captures its whole s-dependence in each:
 
     epsilon(s) = epsilon_0 [1 + ln(1 + d/b)],    d = max(-s, 0).
 
@@ -112,8 +112,8 @@ ABS_YLIM = (5e-4, 0.3)            # DM25 errors reach down to ~1e-3; below 5e-4 
 
 # (dataset, library, medium), one panel each, A-C.
 LIBRARIES = (("limdi", "REL606", "LB"), ("limdi", "REL607", "LB"), ("couce", "0K", "DM25"))
-# Couce 0K is the REL607 clone the Ara+2 lineage starts from, as Figure 4 titles it.
-ANCESTOR_NAMES = {"REL606": "REL606", "REL607": "REL607", "0K": "REL607"}
+# Couce assayed REL606 at 0K. REL607 founded Ara+2.
+ANCESTOR_NAMES = {"REL606": "REL606", "REL607": "REL607", "0K": "REL606"}
 
 OUT_PATH = os.path.join(_REPO_ROOT, "figs_paper", "figS8_meas_error.pdf")
 
