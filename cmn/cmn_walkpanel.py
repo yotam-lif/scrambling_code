@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
 r"""One autocorrelation panel: simulated walks, their noisy re-measurement, measured stars.
 
-Every figure that puts a DFE autocorrelation against fixed background mutations draws the same
-panel -- Figure 4's bottom row and Figure S15's ten additional transitions.
-The panel lives here so those two cannot drift apart, in the same way
-``cmn_scatter.scatter_panel`` holds the scatter panel of fig2 row 2 and figs S10-S13.  The
-caches it reads are those of ``cmn_walksim`` (``curves`` goes through ``read_cache``).
+Figure 4 draws the walk panels. Figure S15 uses the same noisy means and
+standard deviations at selected steps from the cmn_walksim caches.
 
 WHAT A PANEL SHOWS
 
-  curves   arithmetic means. Figures 4 and S15 show only the noisy mean (solid).
+  curves   arithmetic means. Figure 4 shows only the noisy mean (solid).
            When both are shown, the latent mean is solid and the noisy mean is dashed.
   band     noisy mean ± 1 population SD over pooled walk × noise replicates.
   stars    the MEASURED correlation, on the same |s|-ranked ladder as the curves.

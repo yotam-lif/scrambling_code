@@ -291,7 +291,7 @@ def create_fate_bars(ax, dfe_anc, dfe_evo, labels, neutral_band, caption):
                     color="#555555", linewidth=0.9, clip_on=False,
                     solid_capstyle="round", solid_joinstyle="round")
 
-        ax.text(0, y - height / 2 - 0.04, f"n = {n}",
+        ax.text(0, y - height / 2 - 0.04, f"{n} beneficial mutations",
                 ha="left", va="top", fontsize=12, fontstyle="italic",
                 color="#aaaaaa")
         title_lift = 0.30 if len(overflow) == 2 else 0.0

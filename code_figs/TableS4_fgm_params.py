@@ -2,9 +2,8 @@
 r"""Table S4: fitted FGM parameters for every background the paper simulates from.
 
 Four DFEs, one row each, all fitted by the same full unbinned maximum likelihood as Figure 4
-(``code_figs/fig4_autocorrelation.py``, cached in ``cache/shared/fgm_fits.json``).  This table does not
-refit anything -- it reads that cache -- so the numbers here and the curves in Figure 4 cannot
-drift apart.  Run ``python code_figs/fig4_autocorrelation.py`` first if the cache is missing an entry.
+(``code_figs/fig4_autocorrelation.py``, cached in ``cache/shared/fgm_fits.json``).  Point estimates come
+from that cache. Only the dimension intervals may require extra fixed-n fits.  Run ``python code_figs/fig4_autocorrelation.py`` first if the cache is missing an entry.
 
 WHAT THE ROWS ARE, AND WHY THESE FOUR.  Every adaptive walk in the paper starts from a fitted
 background, and there are exactly four of them:
@@ -77,6 +76,9 @@ integer refit by up to 1.4%.  A future divergence would show up here instead of 
 A missing walk cache (cache/shared/fgm_ht) is simulated on first use; ``nan`` means none could
 be found or built for that background.
 
+For n, the approximate 95% profile interval includes consecutive integers around the
+integer MLE within 1.921 log-likelihood units of its maximum (chi-square, one df).
+The cutoff is nominal because n is discrete and the support depends on r.
 The approximate 95% confidence intervals for r, sigma and mu are observed-information
 (Wald) intervals in log-parameter coordinates, conditional on the reported integer n.
 Canonical lower limits are clipped to the support of the observed data. These describe
@@ -84,9 +86,9 @@ local likelihood curvature; they do not account for uncertainty in choosing n.
 
     data/TableS4_fgm_params.csv
     columns: dataset, background, assay, N, s_min, s_max,
-             canon_n_cont, canon_n, canon_r, canon_r_ci_low, canon_r_ci_high,
+             canon_n_cont, canon_n, canon_n_ci_low, canon_n_ci_high, canon_r, canon_r_ci_low, canon_r_ci_high,
              canon_sigma, canon_sigma_ci_low, canon_sigma_ci_high, canon_loglik,
-             heavy_n_cont, heavy_n, heavy_r, heavy_r_ci_low, heavy_r_ci_high,
+             heavy_n_cont, heavy_n, heavy_n_ci_low, heavy_n_ci_high, heavy_r, heavy_r_ci_low, heavy_r_ci_high,
              heavy_sigma, heavy_sigma_ci_low, heavy_sigma_ci_high,
              heavy_mu, heavy_mu_ci_low, heavy_mu_ci_high, heavy_loglik,
              heavy_n_walk, heavy_r_walk, heavy_sigma_walk, heavy_mu_walk,
@@ -106,6 +108,8 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(SCRIPT_DIR)
 if REPO_DIR not in sys.path:
     sys.path.insert(0, REPO_DIR)
+from scipy.optimize import minimize
+from scipy.stats import chi2
 import numpy as np  # noqa: E402
 from cmn import cmn_walksim  # noqa: E402
 from cmn import cmn_exper, cmn_fgm  # noqa: E402
@@ -116,9 +120,9 @@ FIT_JSON = cmn_walksim.FIT_JSON
 OUT_CSV = os.path.join(DATA_DIR, "TableS4_fgm_params.csv")
 
 COLUMNS = ["dataset", "background", "assay", "N", "s_min", "s_max",
-           "canon_n_cont", "canon_n", "canon_r", "canon_r_ci_low", "canon_r_ci_high",
+           "canon_n_cont", "canon_n", "canon_n_ci_low", "canon_n_ci_high", "canon_r", "canon_r_ci_low", "canon_r_ci_high",
            "canon_sigma", "canon_sigma_ci_low", "canon_sigma_ci_high", "canon_loglik",
-           "heavy_n_cont", "heavy_n", "heavy_r", "heavy_r_ci_low", "heavy_r_ci_high",
+           "heavy_n_cont", "heavy_n", "heavy_n_ci_low", "heavy_n_ci_high", "heavy_r", "heavy_r_ci_low", "heavy_r_ci_high",
            "heavy_sigma", "heavy_sigma_ci_low", "heavy_sigma_ci_high",
            "heavy_mu", "heavy_mu_ci_low", "heavy_mu_ci_high", "heavy_loglik",
            "heavy_n_walk", "heavy_r_walk", "heavy_sigma_walk", "heavy_mu_walk",
@@ -156,6 +160,69 @@ def retained_effects(key, cut):
     return effects[np.isfinite(effects) & (effects >= cut)]
 
 
+def negative_loglik(effects, cut, n, params, heavy):
+    if heavy:
+        log_density = cauchy_fgm_dfe_logpdf(
+            effects, n=n, r=params["r"], sigma=params["sigma"], mu=params["mu"])
+        survival = cauchy_fgm_survival(
+            cut, n=n, r=params["r"], sigma=params["sigma"], mu=params["mu"])
+    else:
+        log_density = cmn_fgm.fgm_dfe_logpdf(
+            effects, n=n, r=params["r"], sigma=params["sigma"])
+        survival = cmn_fgm.fgm_survival(
+            cut, n=n, r=params["r"], sigma=params["sigma"])
+    if np.any(~np.isfinite(log_density)) or not np.isfinite(survival) or survival <= 0:
+        return np.inf
+    return float(-np.sum(log_density) + len(effects) * np.log(survival))
+
+
+def dimension_interval(effects, cut, result, heavy):
+    """Connected integer profile around the MLE using a nominal 95% LR cutoff.
+
+    Reuse Figure 4's neighbours, then warm-start each additional fit from the
+    preceding dimension. The chi-square calibration is approximate for discrete n.
+    """
+    best = result["fit"]
+    cutoff = chi2.ppf(0.95, df=1) / 2
+    names = ("r", "sigma", "mu") if heavy else ("r", "sigma")
+    # Parameterise the radius by its excess over the observed support boundary.
+    floor = np.sqrt(max(0, 2 * effects.max()))
+
+    def endpoint(direction):
+        previous = best
+        n = int(best["n"])
+        while 2 <= n + direction <= 500:  # Figure 4's N_BOUNDS
+            trial = n + direction
+            cached = result["candidates"].get(str(trial))
+            if cached:
+                fit = cached["fit"]
+            else:
+                def unpack(theta):
+                    params = dict(zip(names, np.exp(theta)))
+                    params["r"] += floor
+                    return params
+
+                def objective(theta):
+                    return negative_loglik(effects, cut, trial, unpack(theta), heavy)
+
+                start = np.array([previous[name] for name in names])
+                start[0] -= floor
+                opt = minimize(objective, np.log(start), method="Nelder-Mead",
+                               options={"xatol": 1e-6, "fatol": 1e-7, "maxiter": 1000})
+                if not opt.success or not np.isfinite(opt.fun):
+                    raise RuntimeError(f"Profile fit failed at n={trial}: {opt.message}")
+                fit = dict(unpack(opt.x), loglik=-opt.fun)
+            drop = best["loglik"] - fit["loglik"]
+            if drop < -1e-3 or not np.isfinite(drop):
+                raise ValueError(f"Invalid cached maximum or profile at n={trial}")
+            if drop > cutoff:
+                break
+            n, previous = trial, fit
+        return n
+
+    return endpoint(-1), endpoint(1)
+
+
 def parameter_intervals(effects, cut, fit, heavy):
     """Local 95% Wald intervals from observed information with integer n held fixed.
 
@@ -168,20 +235,10 @@ def parameter_intervals(effects, cut, fit, heavy):
     n = fit["n"]
 
     def objective(theta):
-        params = dict(zip(names, np.exp(theta)))
-        if heavy:
-            log_density = cauchy_fgm_dfe_logpdf(
-                effects, n=n, r=params["r"], sigma=params["sigma"], mu=params["mu"])
-            survival = cauchy_fgm_survival(
-                cut, n=n, r=params["r"], sigma=params["sigma"], mu=params["mu"])
-        else:
-            log_density = cmn_fgm.fgm_dfe_logpdf(
-                effects, n=n, r=params["r"], sigma=params["sigma"])
-            survival = cmn_fgm.fgm_survival(
-                cut, n=n, r=params["r"], sigma=params["sigma"])
-        if np.any(~np.isfinite(log_density)) or not np.isfinite(survival) or survival <= 0:
+        value = negative_loglik(effects, cut, n, dict(zip(names, np.exp(theta))), heavy)
+        if not np.isfinite(value):
             raise ValueError("nonfinite likelihood while calculating confidence intervals")
-        return float(-np.sum(log_density) + len(effects) * np.log(survival))
+        return value
 
     # A stale fit cache would give intervals around the wrong point or sample.
     at_fit = objective(center)
@@ -271,6 +328,8 @@ def build_rows(entries):
             raise ValueError(f"{key}: cached N={info['N']} differs from current N={effects.size}")
         canon_ci = parameter_intervals(effects, cut, canonical, heavy=False)
         heavy_ci = parameter_intervals(effects, cut, heavy, heavy=True)
+        canon_n_ci = dimension_interval(effects, cut, entry["canonical_integer_n"], False)
+        heavy_n_ci = dimension_interval(effects, cut, entry["heavy_tailed_integer_n"], True)
         # Read back from the cache the walks are actually stored in, not recomputed from the
         # fit file.  See WHAT THE WALKS ACTUALLY SIMULATE AT in the docstring.
         walk = walk_parameters(key)
@@ -284,6 +343,8 @@ def build_rows(entries):
             "s_max": float(info["maximum"]),
             "canon_n_cont": float(entry["canonical_full_mle"]["fit"]["n"]),
             "canon_n": int(round(canonical["n"])),
+            "canon_n_ci_low": canon_n_ci[0],
+            "canon_n_ci_high": canon_n_ci[1],
             "canon_r": float(canonical["r"]),
             "canon_r_ci_low": canon_ci["r"][0],
             "canon_r_ci_high": canon_ci["r"][1],
@@ -293,6 +354,8 @@ def build_rows(entries):
             "canon_loglik": float(canonical["loglik"]),
             "heavy_n_cont": float(entry["heavy_tailed_full_mle"]["fit"]["n"]),
             "heavy_n": int(round(heavy["n"])),
+            "heavy_n_ci_low": heavy_n_ci[0],
+            "heavy_n_ci_high": heavy_n_ci[1],
             "heavy_r": float(heavy["r"]),
             "heavy_r_ci_low": heavy_ci["r"][0],
             "heavy_r_ci_high": heavy_ci["r"][1],
@@ -323,53 +386,45 @@ def write_table(rows, out_csv):
 
 
 def latex_table(rows):
-    """A compact two-model-per-background tabular with all continuous-parameter CIs."""
+    """Render the seven-column SI table from the same estimates as the CSV."""
     def estimate(row, prefix, name, digits):
         if name == "mu" and prefix == "canon":
-            return "--"
-        value = row[f"{prefix}_{name}"]
-        low = row[f"{prefix}_{name}_ci_low"]
-        high = row[f"{prefix}_{name}_ci_high"]
-        return (rf"\shortstack{{${value:.{digits}f}$\\"
-                rf"$[{low:.{digits}f}, {high:.{digits}f}]$}}")
+            return "---"
+        key = f"{prefix}_{name}"
+        return (rf"${row[key]:.{digits}f}\ "
+                rf"[{row[key + '_ci_low']:.{digits}f},\,{row[key + '_ci_high']:.{digits}f}]$")
 
     lines = [
-        r"\begin{table}[htbp]",
+        r"\begin{table}[H]",
         r"    \centering",
-        r"    \scriptsize",
         r"    \caption{",
-        r"        \textbf{Fitted FGM parameters for every background simulated in this work}.",
-        r"        Full unbinned maximum-likelihood fits of the canonical (isotropic Gaussian)",
-        r"        and heavy-tailed (beta-prime radial) FGM to each measured DFE, conditional on",
-        r"        $s \geq -0.5$ (Limdi) or $s \geq -0.2$ (Couce), with no measurement-error convolution.",
-        r"        \emph{$N$}: effects above the cut.",
-        r"        \emph{$n$}: phenotypic dimension, the better of the two integer neighbours of",
-        r"        the continuous optimum, with the remaining parameters re-maximised there.",
-        r"        \emph{$r$}: distance to the optimum; \emph{$\sigma$}: mutation scale;",
-        r"        \emph{$\mu$}: beta-prime shape, with $\mu \to \infty$ recovering the",
-        r"        canonical model.",
-        r"        \emph{$\Delta \ell$}: heavy-tailed minus canonical log-likelihood, both",
-        r"        maximised on the same sample. Brackets are approximate 95\% observed-information",
-        r"        confidence intervals conditional on the reported integer $n$; canonical lower",
-        r"        limits are clipped to the observed-data support. $n$ uncertainty is not included.",
+        r"        \textbf{Inferred FGM parameters for the Couce et al.\ datasets.}",
+        r"        We fitted the canonical and heavy-tailed models to each background's DFE separately",
+        r"        by maximum likelihood (see \emph{Inference of FGM parameters}).",
+        r"        Brackets give approximate $95\%$ confidence intervals.",
+        r"        For integer $n$, we include values for which twice the drop in profile log-likelihood",
+        r"        from its integer maximum is at most $3.84$, the 95th percentile of the $\chi^2_1$ distribution.",
+        r"        For $R$, $\sigma$ and $\mu$, we use Wald intervals based on observed Fisher information",
+        r"        in log coordinates at the fitted $n$, clipping canonical lower limits to the support of the data.",
+        r"        Only the heavy-tailed model has a tail parameter $\mu$.",
         r"    }",
-        r"    \label{tab:fgm-params}",
-        r"    \begin{tabular}{lllrlrrrrr}",
+        r"    \label{tab:fgm_params}",
+        r"    \small",
+        r"    \setlength{\tabcolsep}{3pt}",
+        r"    \begin{tabular}{@{}lllllll@{}}",
         r"        \toprule",
-        r"        Data & Background & Assay & $N$ & Model & $n$ & $r$ & $\sigma$"
-        r" & $\mu$ & $\Delta\ell$ \\",
-        r"        \midrule",
+        r"        Dataset & Background & Model & $n$ & $R$ & $\sigma$ & $\mu$ \\",
     ]
     for row in rows:
+        lines.append(r"        \midrule")
+        background = row["background"].replace("ARA+", "Ara+")
         for prefix, label in (("canon", "Canonical"), ("heavy", "Heavy-tailed")):
             lines.append(
-                f"        {row['dataset']} & {row['background']} & {row['assay']} & "
-                f"${row['N']}$ & {label} & ${row[f'{prefix}_n']}$ & "
-                f"{estimate(row, prefix, 'r', 5)} & "
-                f"{estimate(row, prefix, 'sigma', 4)} & "
-                f"{estimate(row, prefix, 'mu', 3)} & "
-                + (f"${row['dloglik_heavy_minus_canon']:+.0f}$" if prefix == "heavy" else "--")
-                + r" \\")
+                f"        {row['assay']} & {background} & {label} & "
+                f"{estimate(row, prefix, 'n', 0)} & "
+                f"{estimate(row, prefix, 'r', 4)} & "
+                f"{estimate(row, prefix, 'sigma', 3)} & "
+                f"{estimate(row, prefix, 'mu', 3)}" + r" \\")
     lines += [r"        \bottomrule", r"    \end{tabular}", r"\end{table}"]
     return "\n".join(lines)
 
@@ -403,16 +458,17 @@ def main(argv=None):
               f"{row['heavy_loglik']:>11.1f}"
               f"{row['dloglik_heavy_minus_canon']:>+10.1f}")
 
-    print("\nApproximate 95% confidence intervals (observed information, conditional on integer n):")
+    print("\nApproximate 95% confidence intervals")
     for row in rows:
         for prefix, label in (("canon", "canonical"), ("heavy", "heavy-tailed")):
             intervals = "  ".join(
                 f"{name} [{row[f'{prefix}_{name}_ci_low']:.5g}, "
                 f"{row[f'{prefix}_{name}_ci_high']:.5g}]"
-                for name in (("r", "sigma", "mu") if prefix == "heavy" else ("r", "sigma")))
+                for name in (("n", "r", "sigma", "mu") if prefix == "heavy" else ("n", "r", "sigma")))
             print(f"  {row['background']:<14} {label:<12} {intervals}")
-    print("  Canonical lower limits are clipped to the observed-data support;")
-    print("  these local intervals do not include uncertainty in n.")
+    print("  n uses the integer likelihood profile with a nominal LR cutoff of 3.84 (95th percentile of chi-square with 1 df).")
+    print("  Other intervals use observed information conditional on the fitted n.")
+    print("  Canonical lower limits are clipped to the observed-data support.")
 
     # The one comparison in this table that is a claim rather than a description: the same
     # lineage 2,000 generations apart, so the fitted radius should have fallen.

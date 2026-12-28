@@ -115,7 +115,7 @@ for the source records and the meaning of the LB and DM25 dataset names.
 | `figS12_ascensao_evolved.py` | Ascensao REL606 (R) → S/L ecotype scatters in the SLR, MNO and GHI environments. | `data_ascensao/` |
 | `figS13_ascensao_controls.py` | Ascensao replicate-1 vs replicate-2 controls. | `data_ascensao/` |
 | `figS14_scrambling_sim_res.py` | Fig. 2 row 1 for simulations: SK (N=2000), NK (N=2000, K=32) and FGM (n=4). | shared p-spin and NK walks, `cache/figS14_…pkl` |
-| `figS15_lineage_autocorr.py` | Fig. 4-style walk-autocorrelation panels for the other lineages: REL606→Ara-3/4/5/6, REL607→Ara+1/2/3/5/6 (Limdi), and Ara+2 2K→15K (Couce). | FGM walk caches, `data_couce/`, `data_limdi/`, `TableS5_limdi_half_max.csv` |
+| `figS15_lineage_autocorr.py` | Measured and simulated All and Bulk correlations and their differences (±1 simulation SD) for ten LB populations and three DM25 intervals. | FGM walk caches, `data_couce/`, `data_limdi/`, `TableS5_limdi_half_max.csv` |
 | `figS16_dfe_dynamics.py` | DFE waterfalls from 0% to 100% of the walk for p-spin (N=1500), NK (N=2000, K=8), and the canonical and heavy-tailed FGM. | shared p-spin and NK walks, `cache/figS16_…pkl` |
 
 ### Supplementary tables (`data/Table*.csv`)
@@ -162,7 +162,7 @@ a set ahead of time.
 | `cmn_exper.py` | Loaders for the Couce, Ascensao and Limdi data, and constants describing the datasets. |
 | `cmn_plots.py` | Subset-DFE panels (fate bars, forward/backward histograms) for fig2 row 1 and figS14. |
 | `cmn_scatter.py` | Paired-effect density panels with ρ_All and ρ_Bulk, for fig2 row 2 and figS10–S13, and the shared style. |
-| `cmn_walkpanel.py` | The walk-autocorrelation panel (latent and noisy curves, band, measured stars) of fig4 and figS15. |
+| `cmn_walkpanel.py` | Walk-autocorrelation curves for fig4 and endpoint statistics for figS15. |
 | `cmn_pdf.py` | `inline_pdf_colors()`, which makes the PDFs print with the right colours from Windows. |
 
 ## `data/`: experimental data
