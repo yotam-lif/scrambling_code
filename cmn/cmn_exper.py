@@ -2,7 +2,7 @@ r"""Shared loaders for the experimental DFE datasets (Couce, Ascensao, Limdi).
 
 One place to read and clean the raw experimental data, so every analysis script uses the
 same conventions instead of copy-pasting the file parsing. Used by fig2, fig4, figs S8,
-S10-S13 and S15, Tables S1-S4, and cmn_walksim (the published errors the simulated walks are
+S9-S12 and S14, Tables S1-S4, and cmn_walksim (the published errors the simulated walks are
 re-measured with).
 
 The loaders return the data in the minimal cleaned form each analysis builds on; analysis-
@@ -33,6 +33,8 @@ DM25_EXCLUSIONS = (0.0, 0.04)
 COUCE_FILES = {"0K": "Rfitted_fil.txt", "2K": "2Kfitted_fil.txt", "15K": "15Kfitted_fil.txt"}
 COUCE_INTERVALS = (("0K", "2K"), ("2K", "15K"))          # consecutive transitions
 COUCE_SPAN = ("0K", "15K")                               # the whole lineage, end to end
+# Table S2 reports these counts separately for each pair of backgrounds.
+COUCE_SUBSTITUTIONS = {("0K", "2K"): 9, ("0K", "15K"): 30, ("2K", "15K"): 22}
 
 # Ascensao: per experiment the R (ancestor), L and S (evolved) arrays are index-aligned.
 ASENCAO_BACKGROUNDS = ("L", "R", "S")

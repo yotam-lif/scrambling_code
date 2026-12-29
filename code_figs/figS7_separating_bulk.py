@@ -4,7 +4,7 @@ Illustrates the SI section "Separating the bulk" (sections_si/8-separating_bulk.
 repo).  Mutations are ranked by |ancestral effect|, the largest P percent are excluded, and the
 Pearson rho between ancestral and evolved effects is recomputed on what is left.
 
-    A  One LB lineage (REL606 -> ARA-3, not shown in figs 2, S10), drawn as in fig 2D-F: a
+    A  One LB lineage (REL606 -> ARA-3, not shown in figs 2, S9), drawn as in fig 2D-F: a
        density map with the bulk at the P used in the paper outlined.  The large-effect tail
        follows the identity line, the bulk is a cloud at the origin.
     B  The LB rate drho/dP against P.  P* is where the mean falls fastest, and the
@@ -24,7 +24,7 @@ floor(P n / 100) of them, as in ``cmn_scatter`` and Table S1.  The interval come
 matched gene pairs with replacement within each lineage, N_BOOTSTRAP times.
 
 TABLE S5.  data/TableS5_limdi_half_max.csv holds P for every lineage and for the mean ("pooled"),
-which is the cut figs 2, 4, S10, S11, S15 and Table S1 read.  ``--write-table`` rewrites it; without
+which is the cut figs 2, 4, S9, S10, S14 and Table S1 read.  ``--write-table`` rewrites it; without
 the flag the script stops if the pooled row disagrees with the P it finds.  cmn_walksim stores the
 same cut in TAIL_EXCLUSIONS, so a new pooled P also means new walk caches.
 

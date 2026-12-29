@@ -81,9 +81,19 @@ The solid curve is the arithmetic mean of the noisy simulations. Rank-matched
 measurement noise is added, each simulated mutation being assigned the published error of the
 empirical gene at its own effect rank, drawn fresh at every step for the endpoint and once per
 replicate for the ancestor.  The latent (noise-free) correlation is still in the caches but is
-not drawn, here or in figS15. The band is the mean ± 1 population SD, computed over
+not drawn, here or in figS14. The band is the mean ± 1 population SD, computed over
 pooled walk × noise replicates at each step, omitting NaNs.
-Filled stars are the measured correlations.
+Open circles are the measured correlations.
+
+The insets
+----------
+Each panel's inset shows how its evolved-timepoint correlation depends on where the bulk is
+cut: rho against the excluded percentage P of largest-|s| ancestral effects, simulated (light
+green, ± 1 SD band) and measured (dark green).  P = 0 is rho_All, and the dashed line is the cut
+the panel draws as rho_Bulk.  D is read at its step-20 plateau reference, over the walks still
+going there, and E at the 30 substitutions of 0K -> 15K.  The simulations are the panel's own
+walks: the cuts never touch the random streams, so ``cut_scan`` reruns the same seeds on a
+denser ladder, up to the evolved step only, into cache/shared/fgm_ht_cut_scan.
 
 Where the markers sit
 ---------------------
@@ -104,9 +114,10 @@ upper bound on a ceiling, not a control -- see the FIT-VARIANT ROWS block in
 the frame and read as an assay far more reproducible than Limdi's, when it is really the only
 column whose t = 0 would not be a replicate.  Better absent than misleading.
 
-Panel E carries two sets of dots.  The right-hand set sits at 30 fixed mutations, the 0K ->
-15K interval; the left-hand set at 9 is the short 0K -> 2K leg.
+Panel E places the 0K -> 15K and 0K -> 2K markers at the counts shared with Table S2.
 Both markers are computed from the matched segment measurements at the displayed cutoff.
+The rightward bars in E show model-based 95% upper limits for the count, assuming
+no false positives. The simulated means and bands remain conditional on walk step.
 
 Panel D instead puts its dots at the right-hand edge, labelled with the substitution
 count they really correspond to, so that their position is not read as a claim about how many
@@ -154,6 +165,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 from scipy.optimize import minimize
+from scipy.stats import fisher_exact
 
 _REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if _REPO_ROOT not in sys.path:
@@ -189,6 +201,7 @@ DATA_EDGE = "#4A4A4A"
 # 0.60 for the canonical model, far enough along the ramp to be unmistakably the other colour
 # while staying warm rather than turning to the pale olive the top of the ramp ends in.
 MODEL_POSITIONS = (0.30, 0.60)         # (heavy-tailed, canonical)
+CANONICAL_DASH = (0, (4.0, 3.5))  # widely spaced dashes, in units of the line width
 HEAVY_COLOR, CANONICAL_COLOR = (
     mpl.colors.to_hex(mpl.colormaps["cmr.fall"](position))
     for position in MODEL_POSITIONS)
@@ -226,6 +239,17 @@ WALK_DIR = cmn_walksim.WALK_DIR
 # figS7_separating_bulk.py --write-table.
 HALF_MAX_TABLE = os.path.join(_REPO_ROOT, "data", "TableS5_limdi_half_max.csv")
 R_LABELS = ("All", "Bulk")
+WALK_LEGEND_FONTSIZE = 17      # simulated / measured key
+WALK_CUT_FONTSIZE = 25         # rho_All / rho_Bulk colour key
+# The insets' cuts: the 0-30% range of figS7, in steps of one point.  Their caches keep apart
+# from WALK_DIR, whose readers expect a single cache per transition.
+SCAN_EXCLUSIONS = tuple(percent / 100 for percent in range(31))
+SCAN_DIR = os.path.join(os.path.dirname(WALK_DIR), "fgm_ht_cut_scan")
+INSET_FONTSIZE = 13
+# Greens, a hue the panels do not use, and no markers: the insets have their own axes, so
+# nothing in them should look like the panels' curves or measured circles.
+INSET_SIMULATED_COLOR = "#4FAE6A"
+INSET_MEASURED_COLOR = "#12492B"
 OUT_DIR = os.path.join(_REPO_ROOT, "figs_paper")
 SCHEMATIC_SVG = os.path.join(_REPO_ROOT, "code_figs", "ext_svg/fig4_prediction_pipeline_schematic.svg")
 SCHEMATIC_PDF = os.path.join(OUT_DIR, "fig4_schematic.pdf")
@@ -693,9 +717,12 @@ PANELS = (
         # shrinking set of survivors; the frame is 20 by choice, and the console reports how
         # many walks are still going there.
         "display_steps": 20,
-        # The first autocorrelation panel carries both keys: the shared style key in the
-        # corner and its own colour key beside it.
-        "legend": "both",
+        # The row's only legends: the colour key in the bottom-left corner, the style key in
+        # the bottom-right one.  Both hold for E as well.
+        "legend": True,
+        # Evolved step, axes rectangle and top of the y axis of the inset, which sits in the
+        # gap between the two curves.
+        "inset": {"time": 20, "rect": (0.46, 0.475, 0.48, 0.31), "top": 1.0},
         # A plateau reference, not a substitution count -- see the module docstring.  The
         # note says so on the face of the figure, since the marker's position would
         # otherwise read as a claim that Ara-1 fixed 20 mutations.
@@ -706,14 +733,16 @@ PANELS = (
     {
         "transition": "couce_0K_15K",
         "title": "ARA+2 (DM25)",
-        # The 4% Couce cut matches Figure 2F, Figure S15 and Table S2's r_96.
+        # The 4% Couce cut matches Figure 2F, Figure S14 and Table S2's r_96.
         "fractions": cmn_exper.DM25_EXCLUSIONS,
         # Terminated walks are held at their peak, so all 500 contribute throughout.
         "display_steps": 35,
         # Ticks every 5 steps, matching D, rather than finish_axis's default of 10 past 25.
         "tick_spacing": 5,
-        # Its cut differs from D's, so it carries its own colour key.
-        "legend": "cuts",
+        # No legend: D's keys cover both panels.  "Bulk" is this panel's own 4% cut.
+        "legend": False,
+        "inset": {"time": cmn_exper.COUCE_SUBSTITUTIONS["0K", "15K"],
+                  "rect": (0.55, 0.675, 0.43, 0.31), "top": 0.5},
         # Compare both measured intervals with the same 0K-starting walk.
         # NO t = 0 marker here, unlike D.  The Couce release publishes no replicate
         # of a timepoint; its only same-background pair is fitted1 against fitted2, two fits
@@ -721,8 +750,10 @@ PANELS = (
         # error (a real replicate scores about 1).  It correlates at r = 0.98 and would sit
         # pinned at the top of the frame, reading as an assay far more reproducible than
         # Limdi's when it is really the only column whose t = 0 is not a replicate at all.
-        "markers": ({"time": 30, "pair": ("couce", "0K", "15K")},
-                    {"time": 9, "pair": ("couce", "0K", "2K")}),
+        "markers": tuple(
+            {"time": cmn_exper.COUCE_SUBSTITUTIONS["0K", late], "pair": ("couce", "0K", late)}
+            for late in ("15K", "2K")
+        ),
     },
 )
 
@@ -853,7 +884,7 @@ def draw_dfe_panel(axis, effects, grid, canonical, heavy, config):
 
     shown = (grid >= xlim[0]) & (grid <= xlim[1])
     axis.plot(grid[shown], canonical[shown], color=CANONICAL_COLOR,
-              lw=2.4, linestyle=":", alpha=0.8, zorder=3)
+              lw=2.4, linestyle=CANONICAL_DASH, alpha=0.8, zorder=3)
     axis.plot(grid[shown], heavy[shown], color=HEAVY_COLOR, lw=2.6, zorder=4)
 
     axis.set_yscale("log")
@@ -912,10 +943,10 @@ def build_dfe_row(axes, payload):
     # in the colour of the curve they belong to, so the blocks need no headings.
     legend = axes[0].legend(
         [Line2D([], [], color=HEAVY_COLOR, lw=2.6),
-         Line2D([], [], color=CANONICAL_COLOR, lw=2.4, linestyle=":", alpha=0.8),
+         Line2D([], [], color=CANONICAL_COLOR, lw=2.4, linestyle=CANONICAL_DASH, alpha=0.8),
          Line2D([], [], marker="o", linestyle="none", ms=4.2, mfc=DATA_COLOR,
                 mec=DATA_EDGE)],
-        ["Heavy-tailed", "Gaussian", "Data"],
+        ["FGM DFE, heavy-tailed mutations", "FGM DFE, Gaussian mutations", "Data"],
         loc="upper left", bbox_to_anchor=(0.012, 0.99), frameon=False,
         fontsize=16, handlelength=2.0, labelspacing=0.42,
         handletextpad=0.7, borderpad=0.0)
@@ -929,24 +960,119 @@ def place_parameter_blocks(axes, legend, blocks):
         for offset, (fit, is_heavy, colour) in enumerate((
                 (heavy_fit, True, HEAVY_COLOR),
                 (canonical_fit, False, CANONICAL_COLOR))):
-            axis.text(0.040 + 0.285 * offset, below - 0.035,
+            axis.text(0.040 + 0.285 * offset, below - 0.055,
                       parameter_block(fit, heavy=is_heavy),
                       transform=axis.transAxes, ha="left", va="top",
-                      fontsize=16, linespacing=1.35, color=colour)
+                      fontsize=18, linespacing=1.35, color=colour)
 
 
 # ══════════════════════════════════ Row 2 drawing ═════════════════════════════════
-# The panel itself -- bands, curves, stars, smoothing, legends and grid -- is drawn by
+# The panel itself -- bands, curves, circles, smoothing, legends and grid -- is drawn by
 # ``cmn_walkpanel``, which the all-lineages supplement calls the same way.  What stays here is
 # the two-column arrangement: which transitions, which subsets, where the markers go, and
 # which panel carries which legend.
-def build_autocorr_row(axes):
-    """Draw the two autocorrelation panels.
+def count_upper_limit(observed, alpha=0.05):
+    """Invert a one-sided Fisher test for the true background mutation count.
 
-    Returns the panels that carry two legends, for ``place_side_legends`` to finish once
-    the figure has been laid out.
+    Assume independent detection with a common probability and no false positives.
+    Barrick et al. (Nature 2009, doi:10.1038/nature08480, Methods) detected
+    33/34 SNPs and 20/21 other reported mutations in Ara-1 by Illumina WGS.
+    Rows are [detected, missed] for the candidate count and the reference.
     """
-    floor, side_by_side = 1.0, []
+    reference = [33 + 20, 1 + 1]
+    upper = observed
+    while True:
+        candidate = upper + 1
+        table = [[observed, candidate - observed], reference]
+        if fisher_exact(table, alternative="less").pvalue < alpha:
+            return upper
+        upper = candidate
+
+
+def draw_count_limits(axis, time, ladder, curves):
+    """Extend each measured circle to its upper limit at unchanged correlation."""
+    upper = count_upper_limit(time)
+    if upper > curves["times"][-1]:
+        raise ValueError(f"Count limit {upper} exceeds the displayed steps")
+    colors = cmn_walkpanel.colors_for(len(curves["keys"]))
+    for col, (key, color) in enumerate(zip(curves["keys"], colors)):
+        rho = ladder[key]
+        axis.plot([time, upper], [rho, rho], color=color, linewidth=2.2,
+                  marker="|", markevery=[1], markersize=12, markeredgewidth=2.2,
+                  solid_capstyle="butt", clip_on=False, zorder=6)
+        mean = curves["observed"][upper, col]
+        sd = curves["upper"][upper, col] - mean
+        print(f"  {key} at upper limit {upper}: {(rho - mean) / sd:+.2f} plotted SD")
+
+
+def cut_scan(panel):
+    """Evolved-timepoint rho against the excluded fraction, measured and simulated."""
+    transition = cmn_walksim.TRANSITIONS[panel["transition"]]
+    time, cut = panel["inset"]["time"], panel["fractions"][-1]
+    exclusions = tuple(sorted({*SCAN_EXCLUSIONS, cut}))
+    path = cmn_walksim.load_or_run(
+        transition, max_walk_steps=time, exclusions=exclusions, directory=SCAN_DIR)[0]
+    simulated = cmn_walkpanel.curves(path, time, exclusions)
+
+    pair = next(marker["pair"] for marker in panel["markers"]
+                if marker.get("pair", (None,) * 3)[1:] == (transition.ancestor,
+                                                           transition.evolved))
+    ancestor, evolved = measured_pair(pair)
+    finite = np.isfinite(ancestor) & np.isfinite(evolved)
+    ancestor, evolved = ancestor[finite], evolved[finite]
+    measured = [cmn_walksim.pearson_1d(ancestor[kept], evolved[kept])
+                for kept in cmn_walksim.subset_indices(ancestor, exclusions)]
+    return {"percent": 100 * np.asarray(exclusions), "cut": 100 * cut,
+            "measured": np.asarray(measured),
+            **{key: simulated[key][-1] for key in ("observed", "lower", "upper")}}
+
+
+def draw_cut_inset(axis, panel):
+    """Inset: the evolved-timepoint correlation as the bulk cut is moved."""
+    scan = cut_scan(panel)
+    inset = axis.inset_axes(panel["inset"]["rect"], zorder=8)
+    percent = scan["percent"]
+    band = inset.fill_between(percent, scan["lower"], scan["upper"], linewidth=0,
+                              color=INSET_SIMULATED_COLOR, alpha=0.32)
+    simulated, = inset.plot(percent, scan["observed"], color=INSET_SIMULATED_COLOR,
+                            linewidth=2.2)
+    measured, = inset.plot(percent, scan["measured"], color=INSET_MEASURED_COLOR,
+                           linewidth=2.2)
+    inset.axvline(scan["cut"], color="#777777", linewidth=1.5, linestyle=(0, (4.0, 4.0)),
+                  zorder=1)
+    inset.text(scan["cut"] + 0.8, 1.0, rf"$P={scan['cut']:g}\%$", color="#555555",
+               fontsize=INSET_FONTSIZE, ha="left", va="top",
+               transform=inset.get_xaxis_transform())
+    inset.legend([(band, simulated), measured], ["Sim. ± 1 SD", "Measured"],
+                 loc="upper right", bbox_to_anchor=(1.0, 0.86), frameon=False,
+                 fontsize=INSET_FONTSIZE, handlelength=1.4, handletextpad=0.5,
+                 labelspacing=0.25, borderpad=0.0, borderaxespad=0.0)
+
+    inset.set_xlim(0, 30)
+    top = panel["inset"]["top"]
+    inset.set_ylim(0, top)
+    inset.set_xticks([0, 10, 20, 30])
+    inset.set_yticks([0, top / 2, top], [f"{tick:g}" for tick in (0, top / 2, top)])
+    inset.tick_params(labelsize=INSET_FONTSIZE, length=5, width=1.1, pad=3)
+    inset.set_xlabel(r"Excluded mutations, $P$ (%)", fontsize=INSET_FONTSIZE, labelpad=2)
+    inset.set_ylabel(r"Evolved $\rho$", fontsize=INSET_FONTSIZE, labelpad=2)
+    for side, spine in inset.spines.items():
+        spine.set_visible(side in ("left", "bottom"))
+        spine.set_linewidth(1.1)
+
+    # White behind the inset and its labels, so the panel's grid and rules stop at its edge.
+    box = inset.get_tightbbox(axis.figure.canvas.get_renderer()).transformed(
+        axis.transAxes.inverted())
+    # An inset at the top of the frame clears all the way up, leaving no stub of a rule.
+    box_top = 1.0 if box.y1 > 0.95 else box.y1
+    axis.add_patch(mpl.patches.Rectangle(
+        (box.x0, box.y0), box.width, box_top - box.y0, transform=axis.transAxes,
+        facecolor="white", edgecolor="none", zorder=1.5))
+
+
+def build_autocorr_row(axes):
+    """Draw the two autocorrelation panels."""
+    floor = 1.0
     for index, (axis, panel) in enumerate(zip(axes, PANELS)):
         transition = cmn_walksim.TRANSITIONS[panel["transition"]]
         fractions = panel["fractions"]
@@ -971,6 +1097,8 @@ def build_autocorr_row(axes):
             axis.tick_params(axis="y", labelleft=False)
 
         for (time, ladder, _), marker in zip(ladders, panel["markers"]):
+            if transition.medium == "DM25":
+                draw_count_limits(axis, time, ladder, curves)
             if "pair" in marker:
                 source = "/".join(marker["pair"])
             else:
@@ -982,29 +1110,23 @@ def build_autocorr_row(axes):
         print(f"  walks alive at t={last_time}: "
               f"{curves['surviving'][-1]}/{curves['walks']}")
 
-        # D and E have different cuts and separate colour keys. D also carries the shared
-        # style key for the simulated mean, ±1 SD shading and measured stars.
-        if panel["legend"] == "both":
+        if panel["legend"]:
             # Re-adding the style key as an artist keeps the second ``legend`` call on the
-            # same axes from replacing it.  The colour key beside it cannot be placed yet --
-            # see ``place_side_legends``.
-            style = cmn_walkpanel.style_legend(axis, latent=False)
-            axis.add_artist(style)
-            side_by_side.append((axis, style, fractions))
-        else:
-            cmn_walkpanel.cut_legend(axis, fractions, labels=R_LABELS)
+            # same axes from replacing it.
+            axis.add_artist(cmn_walkpanel.style_legend(
+                axis, latent=False, loc="lower right", bbox_to_anchor=(0.985, 0.0),
+                fontsize=WALK_LEGEND_FONTSIZE, borderpad=0.3, borderaxespad=0.2,
+                handlelength=1.8, labelspacing=0.2))
+            cmn_walkpanel.cut_legend(axis, fractions, labels=R_LABELS,
+                                     fontsize=WALK_CUT_FONTSIZE, handlelength=1.6,
+                                     borderpad=0.2, labelspacing=0.25)
+
+        draw_cut_inset(axis, panel)
 
     # Anything that dips below the frame is therefore cut off, which is worth saying out loud
     # rather than leaving to the eye.
     if floor < 0.0:
         print(f"  note: lowest drawn value is {floor:+.3f}, clipped by the [0, 1] y limits")
-    return side_by_side
-
-
-def place_side_legends(side_by_side):
-    """Set each colour key down just clear of the style key it sits beside."""
-    for axis, style, fractions in side_by_side:
-        cmn_walkpanel.place_beside(axis, style, fractions, labels=R_LABELS)
 
 
 # ════════════════════════════════════ Assembly ════════════════════════════════════
@@ -1033,13 +1155,12 @@ def build(payload, path):
     walk_axes.append(figure.add_subplot(grid[1, 4], sharey=walk_axes[0]))
 
     legend, blocks = build_dfe_row(dfe_axes, payload)
-    side_by_side = build_autocorr_row(walk_axes)
+    build_autocorr_row(walk_axes)
 
-    # Both of these are positioned relative to an already-drawn legend, so the canvas has
-    # to have been laid out once before they can be placed.
+    # The blocks are positioned relative to an already-drawn legend, so the canvas has to
+    # have been laid out once before they can be placed.
     figure.canvas.draw()
     place_parameter_blocks(dfe_axes, legend, blocks)
-    place_side_legends(side_by_side)
 
     # A belongs to the full-height schematic; the plotted panels read B/C above D/E.
     schematic_letter_y = 1 + 0.035 * (

@@ -48,7 +48,7 @@ WHAT THE ROWS ARE.
     so no row here is commensurate with a row there.  Compare within this table only.
 
 ALL AND BULK. Each row reports Pearson r for all matched pairs (r_100) and for
-the bulk (r_96). Figures 2F, 4E and S15 use the same 4% cut.
+the bulk (r_96). Figures 2F, 4E and S14 use the same 4% cut.
 
 The bulk excludes the largest floor(0.04 × n) absolute effects on the early side
 (fitted1 for fit-variant rows). Stable sorting preserves the input order for ties.
@@ -57,9 +57,9 @@ The smallest excluded |s| is cut_96. The later measurement does not enter the ra
 MEASUREMENT NOISE.  The unweighted correlations report the observed segment effects
 directly. The fit-variant rows compare two estimates from the same read counts.
 
-FIXED BACKGROUND MUTATIONS (``n_fixed_mut``).  Mutations fixed DURING the interval: roughly 8
-between 0K and 2K and 22 between 2K and 15K~\cite{ltee_muts}, as quoted in the main text, hence
-30 cumulative over 0K -> 15K. The three fit-variant rows carry 0 because each compares
+FIXED BACKGROUND MUTATIONS (``n_fixed_mut``).  Each pair uses its own count from
+``cmn_exper.COUCE_SUBSTITUTIONS``, shared with Figures 4E and S14.
+The three fit-variant rows carry 0 because each compares
 two fits of the same library. ``delta_gen`` gives the elapsed generations.
 
 THE WEIGHTED COLUMN, ``r_100_w``.  Exactly the pairs of ``r_100`` -- no segment filtered, by
@@ -120,12 +120,8 @@ def magnitude_cut(values, fraction):
 # Sequenced timepoints of the Ara+2 lineage, and the elapsed generations of each ordered pair.
 COUCE_TIMEPOINTS = ("0K", "2K", "15K")
 GENERATIONS = {"0K": 0, "2K": 2000, "15K": 15000}
-COUCE_TRANSITIONS = (("0K", "2K"), ("0K", "15K"), ("2K", "15K"))
-# Mutations fixed DURING each interval, from ltee_muts as quoted in the main text: roughly 8
-# over 0K -> 2K and 22 over 2K -> 15K, hence 30 cumulative.  Not derivable in this repo -- the
-# local LTEE table carries the 50K timepoint only -- so these are literals, exactly as TableS1's
-# N_FIXED_MUT is.
-N_FIXED_MUT = {("0K", "2K"): 8, ("0K", "15K"): 30, ("2K", "15K"): 22}
+N_FIXED_MUT = cmn_exper.COUCE_SUBSTITUTIONS
+COUCE_TRANSITIONS = tuple(N_FIXED_MUT)
 
 
 def pearson(a, b):
@@ -342,7 +338,7 @@ def main(argv=None):
     print(f"{BULK_CUT:<15}= smallest excluded |s| in the first measurement")
     print("kind           = 'fit variant' (two fits of one timepoint) or 'evolved' (a transition)")
     print("delta_gen      = elapsed generations")
-    print("n_fixed_mut    = mutations fixed during the interval, from ltee_muts (8 / 22 / 30)")
+    print("n_fixed_mut    = background mutation count for each comparison (LTEE Mutation Finder)")
     print(f"\nSaved {args.out}")
 
 

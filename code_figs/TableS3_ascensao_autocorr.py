@@ -51,7 +51,7 @@ E_U, 3.3219 = log2 10 for E_MNO, measured and strain-specific for E_GHI and E_PQ
 The genotypes are the LTEE Ara-2 ancestor REL606 and the two ecotypes S and L that diversified
 from it, so ``R -> S`` and ``R -> L`` are the ancestor-to-evolved transitions, eight in all.  The
 ``comparison`` column writes the ancestor as ``R``, not REL606: it sits beside S and L in every
-row label and in the figS13 panel titles, and the release's own spelling is kept in
+row label and in the figS12 panel titles, and the release's own spelling is kept in
 ``cmn_exper.ASENCAO_MONO``.  The CO-CULTURE experiments (C, D, F, V, W, X, Y -- one library against a wild-type majority,
 or at ecological equilibrium) are deliberately excluded: there the selection coefficients are
 measured against a different and changing background, so they are not the same observable.
@@ -95,7 +95,7 @@ gene_ID is unique and present in all 41 tables and that the gene_ID -> gene_symb
 conflicts across them, and value-checks every combined table against the existing .npy arrays
 (all match to max|diff| = 0).  Every row here prints the pair count it actually used.
 
-ALL AND BULK. Figures S12 and S13 report Pearson r over all matched pairs (r_100)
+ALL AND BULK. Figures S11 and S12 report Pearson r over all matched pairs (r_100)
 and over the bulk (r_98). The bulk excludes the largest floor(0.02 × n) absolute effects
 in the first measurement, using the ancestor for transitions and the first replicate
 of each pair for controls. Stable sorting preserves input order for ties.
@@ -177,10 +177,10 @@ COLUMNS = ["experiment", "media", "description", "comparison",
            "n_100", "r_100", "r_100_w",
            "n_98", "cut_98", "r_98", "f98"]
 
-# Figures S12 and S13 use SHALLOW_MAGNITUDE_EXCLUSIONS in cmn_scatter.
+# Figures S11 and S12 use SHALLOW_MAGNITUDE_EXCLUSIONS in cmn_scatter.
 TAIL_EXCLUSIONS = (0.0, 0.02)
 # Genotype name as it appears in the ``comparison`` column.  The release spells the Ara-2 ancestor
-# REL606; "R" is what fits beside S and L in a row label and in the figS13 panel titles.  This is a
+# REL606; "R" is what fits beside S and L in a row label and in the figS12 panel titles.  This is a
 # display name only -- cmn_exper.ASENCAO_MONO keeps the release's own spelling.
 ECOTYPE_LABEL = {"REL606": "R"}
 
@@ -218,7 +218,7 @@ def matched(early, late):
     Each argument is the ``(s, s_std)`` pair the loader returns.  The intersection is the whole
     point: the two strains' gene sets differ by hundreds of genes, so anything positional would
     silently pair different genes. Return (a, a_err, b, b_err) in first-measurement
-    order, as in Figures S12 and S13, so ties at the bulk threshold break identically.
+    order, as in Figures S11 and S12, so ties at the bulk threshold break identically.
     """
     (a, a_err), (b, b_err) = early, late
     idx = a.index.intersection(b.index)
@@ -251,7 +251,7 @@ def inverse_variance_pearson(a, a_err, b, b_err):
 
 
 def ancestor_exclusion_ladder(a, b):
-    """Pearson r over finite pairs and the 98% bulk ranked by |a|, as in S12 and S13."""
+    """Pearson r over finite pairs and the 98% bulk ranked by |a|, as in S11 and S12."""
     a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
     m = np.isfinite(a) & np.isfinite(b)
     a, b = a[m], b[m]

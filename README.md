@@ -21,7 +21,7 @@ cache/               results of local runs: simulations and the FGM fits (not ve
 Run each script from the repo root, for example:
 
 ```
-python code_figs/figS9_fgm_vs_sk.py
+python code_figs/figSX_fgm_vs_sk.py
 ```
 
 Each figure script writes `figs_paper/<script name>.pdf`. Tables S1–S4 default to
@@ -71,7 +71,7 @@ once as fit in half the memory.
 
 **FGM fits.** `cache/shared/fgm_fits.json` is made by fig4's fit (`load_or_fit`). The
 heavy-tailed walks start from these fits, and Table S4 reports them. A script that needs the
-fits and finds the file missing (fig4, figS15, Table S4) runs the fit first
+fits and finds the file missing (fig4, figS14, Table S4) runs the fit first
 (`cmn_walksim.ensure_fits`), which takes about half an hour (28 min on a laptop; it matched the stored fits to 1e-6). The fit is a multistart search that is not
 bit-reproducible across SciPy versions, so a refit can move the fitted values, and with them
 Table S4 and the walk caches, slightly. `fig4_autocorrelation.py --refit` redoes it.
@@ -109,32 +109,33 @@ for the source records and the meaning of the LB and DM25 dataset names.
 | `figS6_fgm_dfe_validation.py` | Theoretical FGM DFEs vs one simulated pool of N = 4000 mutations, canonical and heavy-tailed, for five parameter sets each; and the first-order σ/R expansion of the heavy-tailed DFE vs the exact one, in the bulk and in the deleterious tail. | `cache/figS6_fgm_dfe_validation.pkl` |
 | `figS7_separating_bulk.py` | The tail/bulk partition of the Limdi data: ρ and dρ/dP against the excluded percentage, the half-maximum rule that gives P = 11.25%, and the Couce rate, which has no interior maximum. `--write-table` also rewrites Table S5. | `data_limdi/`, `data_couce/` |
 | `figS8_meas_error.py` | Measurement error vs \|s\| with a two-parameter fit, for Limdi REL606 and REL607 and Couce 0K. | `data_limdi/`, `data_couce/` |
-| `figS9_fgm_vs_sk.py` | FGM vs SK (2×3): eigenmode weights, DFE variance, the q/V_G split, and the fraction of genotypes near the peak. `--sk-float {32,64}` sets the precision of the SK walks. | shared p-spin walks (N=1500), `cache/figS9_…pkl` (FGM walks, n=4) |
-| `figS10_limdi_evolved.py` | Ancestor→50K density scatters: REL607→Ara+5, Ara+6 and REL606→Ara-1, Ara-4. | `data_limdi/`, `TableS5_limdi_half_max.csv` |
-| `figS11_limdi_controls.py` | Green-vs-red isogenic controls: REL606, and the 50K clones Ara+2, Ara-3, Ara-6. | `data_limdi/`, `TableS5_limdi_half_max.csv` |
-| `figS12_ascensao_evolved.py` | Ascensao REL606 (R) → S/L ecotype scatters in the SLR, MNO and GHI environments. | `data_ascensao/` |
-| `figS13_ascensao_controls.py` | Ascensao replicate-1 vs replicate-2 controls. | `data_ascensao/` |
-| `figS14_scrambling_sim_res.py` | Fig. 2 row 1 for simulations: SK (N=2000), NK (N=2000, K=32) and FGM (n=4). | shared p-spin and NK walks, `cache/figS14_…pkl` |
-| `figS15_lineage_autocorr.py` | Measured and simulated All and Bulk correlations and their differences (±1 simulation SD) for ten LB populations and three DM25 intervals. | FGM walk caches, `data_couce/`, `data_limdi/`, `TableS5_limdi_half_max.csv` |
-| `figS16_dfe_dynamics.py` | DFE waterfalls from 0% to 100% of the walk for p-spin (N=1500), NK (N=2000, K=8), and the canonical and heavy-tailed FGM. | shared p-spin and NK walks, `cache/figS16_…pkl` |
+| `figSX_fgm_vs_sk.py` | FGM vs SK (2×3): eigenmode weights, DFE variance, the q/V_G split, and the fraction of genotypes near the peak. `--sk-float {32,64}` sets the precision of the SK walks. | shared p-spin walks (N=1500), `cache/figSX_…pkl` (FGM walks, n=4) |
+| `figS9_limdi_evolved.py` | Ancestor→50K density scatters: REL607→Ara+5, Ara+6 and REL606→Ara-1, Ara-4. | `data_limdi/`, `TableS5_limdi_half_max.csv` |
+| `figS10_limdi_controls.py` | Green-vs-red isogenic controls: REL606, and the 50K clones Ara+2, Ara-3, Ara-6. | `data_limdi/`, `TableS5_limdi_half_max.csv` |
+| `figS11_ascensao_evolved.py` | Ascensao REL606 (R) → S/L ecotype scatters in the SLR, MNO and GHI environments. | `data_ascensao/` |
+| `figS12_ascensao_controls.py` | Ascensao replicate-1 vs replicate-2 controls. | `data_ascensao/` |
+| `figS13_scrambling_sim_res.py` | Fig. 2 row 1 for simulations: SK (N=2000), NK (N=2000, K=32) and FGM (n=4). | shared p-spin and NK walks, `cache/figS13_…pkl` |
+| `figS14_lineage_autocorr.py` | Measured and simulated All and Bulk correlations and their differences (±1 simulation SD) for ten LB populations and three DM25 intervals. | FGM walk caches, `data_couce/`, `data_limdi/`, `TableS5_limdi_half_max.csv` |
+| `figS15_dfe_dynamics.py` | DFE waterfalls from 0% to 100% of the walk for p-spin (N=1500), NK (N=2000, K=8), and the canonical and heavy-tailed FGM. | shared p-spin and NK walks, `cache/figS15_…pkl` |
 
 ### Supplementary tables (`data/Table*.csv`)
 
 | Script | Produces | Inputs |
 |---|---|---|
-| `TableS1_limdi_autocorr.py` | **Table S1:** Limdi LTEE, 12 evolved transitions and 14 green/red controls. All pairs and the 88.75% bulk from the pooled p* cut in Figs. S10–S11. | `data_limdi/`, `TableS5_limdi_half_max.csv` |
-| `TableS2_couce_autocorr.py` | **Table S2:** Couce Ara+2, 3 transitions and 3 fit variants. All pairs and the 96% bulk used in Figs. 2F, 4E and S15. | `data_couce/` |
-| `TableS3_ascensao_autocorr.py` | **Table S3:** Ascensao replicate controls and R→S/L transitions. All pairs and the 98% bulk used in Figs. S12–S13, with the f98 control ratio. | `data_ascensao/` |
+| `TableS1_limdi_autocorr.py` | **Table S1:** Limdi LTEE, 12 evolved transitions and 14 green/red controls. All pairs and the 88.75% bulk from the pooled p* cut in Figs. S9–S10. | `data_limdi/`, `TableS5_limdi_half_max.csv` |
+| `TableS2_couce_autocorr.py` | **Table S2:** Couce Ara+2, 3 transitions and 3 fit variants. All pairs and the 96% bulk used in Figs. 2F, 4E and S14. | `data_couce/` |
+| `TableS3_ascensao_autocorr.py` | **Table S3:** Ascensao replicate controls and R→S/L transitions. All pairs and the 98% bulk used in Figs. S11–S12, with the f98 control ratio. | `data_ascensao/` |
 | `TableS4_fgm_params.py` | **Table S4:** canonical and heavy-tailed FGM fits for Limdi REL606 and REL607 and Couce 0K and 2K, with Wald CIs and the parameters the walks were run at. `--latex` also prints the LaTeX table. | `cache/shared/fgm_fits.json`, walk-cache metadata |
 
 Two more CSVs:
-- `TableS5_limdi_half_max.csv` holds the half-max subset edge p\* of the Limdi lineages. It is read by fig2, fig4, figS10, S11, S15 and Table S1. Made by `figS7_separating_bulk.py --write-table`.
+- `TableS5_limdi_half_max.csv` holds the half-max subset edge p\* of the Limdi lineages. It is read by fig2, fig4, figS9, S10, S14 and Table S1. Made by `figS7_separating_bulk.py --write-table`.
 - `Table_tail_autocorr.csv` is an older table with no script, kept for reference.
 
-**FGM walk caches.** fig4, figS15 and Table S4 use the heavy-tailed FGM walk
+**FGM walk caches.** fig4, figS14 and Table S4 use the heavy-tailed FGM walk
 caches in `cache/shared/fgm_ht/`, one per transition (15 in all). A missing cache is simulated
 on first use; `cmn_walksim.load_or_run(t) for t in cmn_walksim.select("dataset=limdi")` builds
-a set ahead of time.
+a set ahead of time. The insets of fig4 D-E read the same walks on a denser set of cuts, from
+`cache/shared/fgm_ht_cut_scan/`, also simulated on first use.
 
 ## `cmn/`: shared library
 
@@ -152,7 +153,7 @@ a set ahead of time.
 | Module | Contents |
 |---|---|
 | `cmn_simcache.py` | The cache layer: `load_or_simulate`, plus `run_parallel`, `task_seeds`, `workers_for_memory`, and `add_cache_args`/`set_workers` (`--refresh`, `--workers`). Model-independent. |
-| `cmn_sims.py` | Single walks of each model (`pspin_walk`, `nk_walk`, `fgm_walk`), the shared cached sets `pspin_walks` and `nk_walks`, and FGM helpers (`fgm_params`, `fgm_model`, `fgm_walk_set`, `fgm_dfes`). Used by figS2, S9, S14, S16. The p-spin walks are seeded as the old batch generator seeded them, so they reproduce its stored walks. |
+| `cmn_sims.py` | Single walks of each model (`pspin_walk`, `nk_walk`, `fgm_walk`), the shared cached sets `pspin_walks` and `nk_walks`, and FGM helpers (`fgm_params`, `fgm_model`, `fgm_walk_set`, `fgm_dfes`). Used by figS2, SX, S13, S15. The p-spin walks are seeded as the old batch generator seeded them, so they reproduce its stored walks. |
 | `cmn_walksim.py` | Walks in the fitted heavy-tailed FGM, re-measured with the published measurement errors, one cache per experimental transition (`TRANSITIONS`). It writes the caches (`load_or_run`) and reads them back (`find_cache`, `read_cache`, `ladder`, `require_mode`, `column_for`). |
 
 **Data and plotting**
@@ -160,9 +161,9 @@ a set ahead of time.
 | Module | Contents |
 |---|---|
 | `cmn_exper.py` | Loaders for the Couce, Ascensao and Limdi data, and constants describing the datasets. |
-| `cmn_plots.py` | Subset-DFE panels (fate bars, forward/backward histograms) for fig2 row 1 and figS14. |
-| `cmn_scatter.py` | Paired-effect density panels with ρ_All and ρ_Bulk, for fig2 row 2 and figS10–S13, and the shared style. |
-| `cmn_walkpanel.py` | Walk-autocorrelation curves for fig4 and endpoint statistics for figS15. |
+| `cmn_plots.py` | Subset-DFE panels (fate bars, forward/backward histograms) for fig2 row 1 and figS13. |
+| `cmn_scatter.py` | Paired-effect density panels with ρ_All and ρ_Bulk, for fig2 row 2 and figS9–S12, and the shared style. |
+| `cmn_walkpanel.py` | Walk-autocorrelation curves for fig4 and endpoint statistics for figS14. |
 | `cmn_pdf.py` | `inline_pdf_colors()`, which makes the PDFs print with the right colours from Windows. |
 
 ## `data/`: experimental data

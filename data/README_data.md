@@ -7,9 +7,9 @@ across backgrounds. The identity of that disruption depends on the experiment.
 
 | Comparison | Input under `data/` | Match on | Main consumers |
 |---|---|---|---|
-| Ancestor to 50,000 generations across the 12 LTEE populations | [data_limdi/](data_limdi/) | Original gene row in REL606 metadata | Figs. 2, 4, S7, S8, S10, S11, S15 and Tables S1, S4, S5 |
-| Ancestor, 2,000 and 15,000 generations in the Ara+2 series | [data_couce/](data_couce/) | `alle`, a segment of a locus | Figs. 2, 4, S7, S8, S15 and Tables S2, S4 |
-| REL606 and the S and L ecotypes of Ara−2 in the same environment | [data_ascensao/](data_ascensao/) | `gene_ID` within an experiment | Figs. S12, S13 and Table S3 |
+| Ancestor to 50,000 generations across the 12 LTEE populations | [data_limdi/](data_limdi/) | Original gene row in REL606 metadata | Figs. 2, 4, S7, S8, S9, S10, S14 and Tables S1, S4, S5 |
+| Ancestor, 2,000 and 15,000 generations in the Ara+2 series | [data_couce/](data_couce/) | `alle`, a segment of a locus | Figs. 2, 4, S7, S8, S14 and Tables S2, S4 |
+| REL606 and the S and L ecotypes of Ara−2 in the same environment | [data_ascensao/](data_ascensao/) | `gene_ID` within an experiment | Figs. S11, S12 and Table S3 |
 | Combined Ascensao effects and errors in array form | [data_ascensao_2/](data_ascensao_2/) | Position in that experiment's `genes.npy` | Array loaders and validation of the combined fits |
 
 The [root README](../README.md) lists the scripts. [`cmn_exper.py`](../cmn/cmn_exper.py)
@@ -148,7 +148,7 @@ Each CSV has four columns. `gene_ID` is the unique locus identifier (`ECB_#####`
 `gene_symbol` the display name, `s` the estimated effect per generation and `s_std`
 its reported uncertainty. Match on `gene_ID`. The SLR combined tables, for example,
 contain 3,021 genes in R and 2,361 in L, of which 2,329 occur in both. Table S3 uses
-all five experiments. Figs. S12 and S13 show selected comparisons from SLR, MNO and GHI.
+all five experiments. Figs. S11 and S12 show selected comparisons from SLR, MNO and GHI.
 
 `data_ascensao_2/` stores the same four three-strain experiments in array form.
 In each directory, `genes.npy` sets the local symbol order. `R.npy`, `S.npy` and
@@ -185,8 +185,9 @@ It has 15,853 mutation records with clone A and B represented in each of ten
 populations (Ara−2 and Ara+4 are absent). `population`, `strain`, `clone` and `time`
 identify the sample. `type`, genomic positions, locus tags and gene annotations
 describe the event. Some fields contain HTML for display. A mutation shared by two
-clones can appear twice. The file has no accompanying source citation. Tables S1
-and S2 define `n_fixed_mut` in their scripts independently of this CSV.
+clones can appear twice. The file has no accompanying source citation. Table S1
+defines `n_fixed_mut` in its script. Table S2 and Figures 4E and S14 share
+`COUCE_SUBSTITUTIONS` in `cmn/cmn_exper.py`. These counts are independent of this CSV.
 
 ### Reading the supplementary tables
 

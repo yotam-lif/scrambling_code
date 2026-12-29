@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-r"""One autocorrelation panel: simulated walks, their noisy re-measurement, measured stars.
+r"""One autocorrelation panel: simulated walks, their noisy re-measurement, measured circles.
 
-Figure 4 draws the walk panels. Figure S15 uses the same noisy means and
+Figure 4 draws the walk panels. Figure S14 uses the same noisy means and
 standard deviations at selected steps from the cmn_walksim caches.
 
 WHAT A PANEL SHOWS
@@ -9,7 +9,7 @@ WHAT A PANEL SHOWS
   curves   arithmetic means. Figure 4 shows only the noisy mean (solid).
            When both are shown, the latent mean is solid and the noisy mean is dashed.
   band     noisy mean ± 1 population SD over pooled walk × noise replicates.
-  stars    the MEASURED correlation, on the same |s|-ranked ladder as the curves.
+  circles  the MEASURED correlation, on the same |s|-ranked ladder as the curves.
 
 Two subsets are drawn per panel by default: the whole library, and the library minus its
 largest-|s| ancestral fraction.  Which fraction is the caller's business -- the pooled
@@ -47,10 +47,12 @@ from cmn import cmn_scatter, cmn_walksim  # noqa: E402
 
 SMOOTH_SIGMA = 1.6
 
-# A star's points are thin, so at a given nominal area it reads smaller than a blob of the
-# same number -- hence an area well above the 210 the scatter markers use, to keep the same
-# visual weight.  Line2D takes a diameter, so a legend handle is sized as sqrt(area).
-MEASURED_MARKER_AREA = 330.0
+# Open circles: measured points are outlined where everything simulated is a solid line or
+# band.  The face is white rather than empty, so the curve and rule behind do not run through
+# it.  Line2D takes a diameter, so a legend handle is sized as sqrt(area).
+MEASURED_MARKER = "o"
+MEASURED_MARKER_AREA = 130.0
+MEASURED_MARKER_EDGE = 2.6
 
 # Light enough to read past: the grid runs under curves, bands and markers alike, and is a
 # reading aid rather than anything a panel claims.
@@ -144,10 +146,10 @@ def style_axis(axis) -> None:
 
 def draw(axis, panel_curves, ladders=(), *, colors=None, band_alpha=0.12,
          latent=True) -> float:
-    """Draw one panel's bands, curves and measured stars; return the lowest value drawn.
+    """Draw one panel's bands, curves and measured circles; return the lowest value drawn.
 
     ``ladders`` are ``(time, {cut key: r}, note)`` triples.  A vertical rule marks each, so a
-    star's position on the step axis is legible as the claim it is -- and where that position
+    circle's position on the step axis is legible as the claim it is -- and where that position
     is a plateau reference rather than a step count, the note says so on the face of the panel.
 
     With ``latent=False`` only the noisy re-measurement is drawn, and drawn solid: with no
@@ -181,9 +183,9 @@ def draw(axis, panel_curves, ladders=(), *, colors=None, band_alpha=0.12,
                      linestyle=(0, (2.0, 2.5)), zorder=1)
         for key, color in zip(keys, colors):
             # clip_on stays off so a marker sitting on the frame edge is drawn whole.
-            axis.scatter([time], [ladder[key]], s=MEASURED_MARKER_AREA, marker="*",
-                         facecolor=color, edgecolor="white", linewidth=1.0,
-                         zorder=7, clip_on=False)
+            axis.scatter([time], [ladder[key]], s=MEASURED_MARKER_AREA,
+                         marker=MEASURED_MARKER, facecolor="white", edgecolor=color,
+                         linewidth=MEASURED_MARKER_EDGE, zorder=7, clip_on=False)
         if note:
             axis.annotate(note, xy=(time, max(ladder[key] for key in keys)),
                           xytext=(-4, 16), textcoords="offset points", ha="right",
@@ -238,7 +240,8 @@ def cut_legend(axis, fractions, colors=None, labels=None, **placement):
     return axis.legend(
         [Line2D([], [], color=color, linewidth=2.7) for color in colors],
         [rf"$\rho_{{{label}}}$" for label in labels],
-        loc="lower left", frameon=False, handlelength=2.0, labelspacing=0.35, **placement)
+        **{"loc": "lower left", "frameon": False, "handlelength": 2.0,
+           "labelspacing": 0.35, **placement})
 
 
 def style_legend(axis, latent=True, **placement):
@@ -246,29 +249,19 @@ def style_legend(axis, latent=True, **placement):
 
     ``latent=False`` matches ``draw(..., latent=False)``: one solid mean with ±1 SD shading.
     """
-    star = Line2D([], [], marker="*", linestyle="none",
-                  markersize=np.sqrt(MEASURED_MARKER_AREA),
-                  markerfacecolor="#777777", markeredgecolor="white")
+    measured = Line2D([], [], marker=MEASURED_MARKER, linestyle="none",
+                      markersize=np.sqrt(MEASURED_MARKER_AREA),
+                      markerfacecolor="white", markeredgecolor="#777777",
+                      markeredgewidth=MEASURED_MARKER_EDGE)
     if latent:
         handles = [Line2D([], [], color="#555555", linewidth=2.7),
                    Line2D([], [], color="#555555", linewidth=2.5,
                           linestyle=(0, (4.0, 2.4))),
-                   star]
+                   measured]
         labels = ["Latent mean", "Noisy mean ± 1 SD", "Measured"]
     else:
-        handles = [Line2D([], [], color="#555555", linewidth=2.7), star]
-        labels = ["Simulated mean ± 1 SD", "Measured"]
-    return axis.legend(handles, labels, loc="lower left", frameon=False,
-                       handlelength=2.4, labelspacing=0.35, **placement)
-
-
-def place_beside(axis, anchor_legend, fractions, colors=None, gap=0.045, labels=None):
-    """Set a colour key down just clear of the style key it sits beside.
-
-    The gap is measured, not guessed: how wide the style key is in axes coordinates is known
-    only after a layout pass, and it moves with the font size and the panel width.  Call after
-    ``figure.canvas.draw()``.
-    """
-    right = anchor_legend.get_window_extent().transformed(axis.transAxes.inverted()).x1
-    return cut_legend(axis, fractions, colors, labels, bbox_to_anchor=(right + gap, 0.0),
-                      bbox_transform=axis.transAxes)
+        handles = [Line2D([], [], color="#555555", linewidth=2.7), measured]
+        labels = ["Simulated ± 1 SD", "Measured"]
+    return axis.legend(handles, labels,
+                       **{"loc": "lower left", "frameon": False, "handlelength": 2.4,
+                          "labelspacing": 0.35, **placement})

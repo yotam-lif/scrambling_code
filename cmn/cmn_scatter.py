@@ -1,4 +1,4 @@
-r"""Paired-effect density panels shared by fig2 row 2 and figs S10-S13.
+r"""Paired-effect density panels shared by fig2 row 2 and figs S9-S12.
 
 The same panel is drawn eleven times across the paper -- once per pair of fitness-effect
 measurements of the same knockouts on two backgrounds (or on the same background twice, for
@@ -19,7 +19,7 @@ a control).  Every instance shows
 so it lives here rather than being copied per figure.  :func:`finish_density_panel` applies
 everything after :func:`scatter_panel`, and :func:`draw_panel_grid` does both for a grid.
 Beyond those panels, :func:`apply_style`, :func:`limdi_half_max_cut`, ``R_LABELS`` and the
-band colours are also used by figs S14-S15 and ``cmn_walkpanel``.
+band colours are also used by figs S13-S14 and ``cmn_walkpanel``.
 
 Excluding on |x| rather than on x alone is what makes the second r a statement about the
 near-neutral bulk.  Pearson r is dominated by whatever sits farthest from the origin, and in
@@ -90,6 +90,15 @@ DENSITY_CMAP = mpl.colors.LinearSegmentedColormap.from_list(
 HEX_GRIDSIZE = 75          # fine enough to retain isolated occupied bins
 HEX_DENSITY_CMAP = mpl.colors.LinearSegmentedColormap.from_list(
     "purple_hex_density", ("#C5B6DF", EXCLUDED_COLOR, "#21103F"))
+# A pink ramp of matching lightness, for the isogenic controls (fig2 D, figs S10, S12).  Not
+# grey, which is the neutral class in fig2's row 1.  CONTROL_COLOR is its middle, and stands in
+# for EXCLUDED_COLOR in the panel's rho_All.
+CONTROL_COLOR = "#CF0282"
+CONTROL_HEX_CMAP = mpl.colors.LinearSegmentedColormap.from_list(
+    "pink_hex_density", ("#F2B3D9", CONTROL_COLOR, "#45002B"))
+# The control's bulk box, label and rho_Bulk: a deep gold, clear of both its pink and the
+# coral of fig2's deleterious class, and dark enough to read as text on white.
+CONTROL_BULK_COLOR = "#AD8200"
 
 # Retained bulk first, excluded large effects second: darker, larger and more opaque, on top.
 BAND_COLORS = (RETAINED_COLOR, EXCLUDED_COLOR)
@@ -226,7 +235,8 @@ def draw_scatter_points(ax, x, y, marker_size, exclusions):
 def scatter_panel(ax, x, y, title, xlabel, ylabel, limits,
                   marker_size=8.0, exclusions=MAGNITUDE_EXCLUSIONS,
                   inset_limits=INSET_LIMITS, inset_rect=(0.52, 0.04, 0.38, 0.38),
-                  r_labels=None, show_inset=True, bulk_color=RETAINED_COLOR):
+                  r_labels=None, show_inset=True, bulk_color=RETAINED_COLOR,
+                  all_color=EXCLUDED_COLOR):
     """One paired-effect scatter with a colour-split cloud, Pearson block and density inset.
 
     ``limits`` is applied to BOTH axes, so the panel is square and the identity line is its
@@ -236,7 +246,7 @@ def scatter_panel(ax, x, y, title, xlabel, ylabel, limits,
     on one shared colour norm via :func:`share_density_norm`.  ``r_labels`` names the Pearson
     lines instead of the retained percentage; see :func:`draw_pearson_block`.
     With ``show_inset=False``, skip the density inset and return ``None`` for density.
-    ``bulk_color`` colours the retained-subset Pearson line.
+    ``bulk_color`` colours the retained-subset Pearson line, ``all_color`` the all-pairs one.
     """
     lo, hi = limits
 
@@ -255,7 +265,8 @@ def scatter_panel(ax, x, y, title, xlabel, ylabel, limits,
     ax.set_ylabel(ylabel)
 
     correlations = magnitude_exclusion_correlations(x, y, exclusions)
-    draw_pearson_block(ax, correlations, labels=r_labels, bulk_color=bulk_color)
+    draw_pearson_block(ax, correlations, labels=r_labels, bulk_color=bulk_color,
+                       all_color=all_color)
 
     if not show_inset:
         return correlations, None
@@ -294,7 +305,7 @@ def scatter_panel(ax, x, y, title, xlabel, ylabel, limits,
 
 
 def draw_pearson_block(ax, correlations, loc="upper left", anchor=(0.02, 0.985), labels=None,
-                       bulk_color=RETAINED_COLOR):
+                       bulk_color=RETAINED_COLOR, all_color=EXCLUDED_COLOR):
     """The Pearson ladder, one line per subset, each in the colour of the points it covers.
 
     Built with an offsetbox rather than one multi-line ``Text`` because matplotlib cannot
@@ -310,7 +321,7 @@ def draw_pearson_block(ax, correlations, loc="upper left", anchor=(0.02, 0.985),
     one name per line (``("All", "Bulk")`` -> ``rho_All``, ``rho_Bulk``), for a cut that is not a
     round number.
     """
-    colors = (IDENTITY_COLOR, EXCLUDED_COLOR, bulk_color)
+    colors = (IDENTITY_COLOR, all_color, bulk_color)
     lines = [TextArea("Pearson", textprops={"color": colors[0],
                                             "fontsize": PEARSON_FONTSIZE})]
     if labels is None:
@@ -341,7 +352,7 @@ def share_density_norm(densities):
     return shared
 
 
-def draw_density_hexagons(ax, x, y, gridsize=HEX_GRIDSIZE):
+def draw_density_hexagons(ax, x, y, gridsize=HEX_GRIDSIZE, cmap=HEX_DENSITY_CMAP):
     """Replace the raw point layers with the fraction of the panel's mutants per hexagon.
 
     Only points inside the axis limits are binned, but the fractions are of every finite
@@ -355,7 +366,7 @@ def draw_density_hexagons(ax, x, y, gridsize=HEX_GRIDSIZE):
     lo, hi = ax.get_xlim()
     shown = finite & (x >= lo) & (y >= lo) & (x <= hi) & (y <= hi)
     hexagons = ax.hexbin(x[shown], y[shown], gridsize=gridsize, extent=(lo, hi, lo, hi),
-                         mincnt=1, cmap=HEX_DENSITY_CMAP, linewidths=0.15,
+                         mincnt=1, cmap=cmap, linewidths=0.15,
                          edgecolors="face", zorder=3)
     counts = hexagons.get_array()
     hexagons.set_array(counts / finite.sum())
@@ -429,15 +440,17 @@ def add_density_key(ax, hexagons, rect=DENSITY_KEY_RECT):
     return key
 
 
-def finish_density_panel(ax, x, y, results, leader=BULK_LEADER, key_rect=DENSITY_KEY_RECT):
+def finish_density_panel(ax, x, y, results, leader=BULK_LEADER, key_rect=DENSITY_KEY_RECT,
+                         cmap=HEX_DENSITY_CMAP, bulk_color=RETAINED_COLOR):
     """Turn a :func:`scatter_panel` into the paper's density panel.
 
     Hexagons in place of the raw points, the Pearson block below y = 0, the outlined bulk
-    with its leader label, and the panel's own density key.
+    with its leader label, and the panel's own density key.  ``cmap`` is the density ramp
+    and ``bulk_color`` the colour of the bulk's outline and label.
     """
-    hexagons = draw_density_hexagons(ax, x, y)
+    hexagons = draw_density_hexagons(ax, x, y, cmap=cmap)
     hang_pearson_below_zero(ax)
-    annotate_bulk(ax, x, y, results, leader=leader)
+    annotate_bulk(ax, x, y, results, leader=leader, color=bulk_color)
     add_density_key(ax, hexagons, key_rect)
     return hexagons
 
@@ -475,7 +488,8 @@ def panel_label(ax, label):
             fontweight='heavy', va='top', ha='left')
 
 
-def draw_panel_grid(axes, panels, exclusions=MAGNITUDE_EXCLUSIONS, marker_size=8.0):
+def draw_panel_grid(axes, panels, exclusions=MAGNITUDE_EXCLUSIONS, marker_size=8.0,
+                    control=False):
     """Fill a grid with paired-effect density panels labelled A/B/C/....
 
     ``panels`` is a sequence of dicts with ``name`` (for the printed correlation ladder),
@@ -484,11 +498,18 @@ def draw_panel_grid(axes, panels, exclusions=MAGNITUDE_EXCLUSIONS, marker_size=8
     :func:`scatter_panel`.  ``title`` is either a plain string or a ``(before, after)`` pair,
     drawn as ``before -> after`` by :func:`cmn.cmn_plots.arrow_title`.  Returns
     ``[(name, results)]`` in panel order.
+
+    ``control`` draws the whole grid in the isogenic controls' colours, pink with a gold bulk,
+    instead of the evolved panels' purple and blue.
     """
+    cmap, all_color, bulk_color = (
+        (CONTROL_HEX_CMAP, CONTROL_COLOR, CONTROL_BULK_COLOR) if control
+        else (HEX_DENSITY_CMAP, EXCLUDED_COLOR, RETAINED_COLOR))
     ladders = []
     for ax, label, panel in zip(np.ravel(axes), "ABCDEFGH", panels):
         kwargs = {"exclusions": exclusions, "marker_size": marker_size,
-                  "r_labels": R_LABELS, "show_inset": False}
+                  "r_labels": R_LABELS, "show_inset": False,
+                  "all_color": all_color, "bulk_color": bulk_color}
         kwargs.update(panel.get("overrides", {}))
         title = panel["title"]
         correlations, _ = scatter_panel(
@@ -500,6 +521,7 @@ def draw_panel_grid(axes, panels, exclusions=MAGNITUDE_EXCLUSIONS, marker_size=8
         style_scatter_axes(ax)
         finish_density_panel(ax, panel["x"], panel["y"], correlations,
                              leader=panel.get("leader", BULK_LEADER),
-                             key_rect=panel.get("density_key_rect", DENSITY_KEY_RECT))
+                             key_rect=panel.get("density_key_rect", DENSITY_KEY_RECT),
+                             cmap=cmap, bulk_color=bulk_color)
         ladders.append((panel["name"], correlations))
     return ladders

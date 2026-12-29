@@ -1,4 +1,4 @@
-r"""Subset-DFE panels shared by fig2 row 1 (experiment) and fig S14 (simulations).
+r"""Subset-DFE panels shared by fig2 row 1 (experiment) and fig S13 (simulations).
 
 Each row of either figure shows one transition t1 -> t2 three ways:
 
@@ -6,10 +6,11 @@ Each row of either figure shows one transition t1 -> t2 three ways:
       100% bar per direction (:func:`create_fate_bars`),
     * forward and backward layered histograms -- the beneficial DFE at one time in front,
       where those same knockouts land at the other time on a raised back layer, and the full
-      DFE there as a line (:func:`create_overlapping_dfes`),
+      DFE there as a line (:func:`create_overlapping_dfes`); both figures colour the
+      landed knockouts by fate class,
 
 In fig2 each row is titled ``<population>, <from> -> <to>`` with an enlarged arrow
-(:func:`arrow_title`); fig S14 has no panel titles. The experimental and simulated rows differ
+(:func:`arrow_title`); fig S13 has no panel titles. The experimental and simulated rows differ
 only in their data, their histogram rules and how wide the neutral band is, which are all
 arguments. ``FATE_COLORS`` is also used by fig S8, and ``arrow_title`` by ``cmn_scatter``.
 """
@@ -17,6 +18,7 @@ arguments. ``FATE_COLORS`` is also used by fig S8, and ``arrow_title`` by ``cmn_
 import matplotlib as mpl
 import matplotlib.ticker as mticker
 import numpy as np
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.patches import Rectangle
 
 # ───────────────────────────────────── Style ─────────────────────────────────────
@@ -29,10 +31,17 @@ FATE_CLASSES = ("Deleterious", "Neutral", "Beneficial")
 # neutral, jade green for beneficial.  Both ends stay dark enough for white in-bar text
 # (contrast >= 4:1).  None of the three comes near the grey ANC_FILL or the magenta EVO_FILL.
 FATE_COLORS = ("#C9503A", "#BDBDBD", "#2A8F65")
-# In-bar percentage colors: white on the dark ends, dark on the grey.
-FATE_TEXT_COLORS = ("white", "#222222", "white")
+# The softer set fig2 and fig S13 use, of the same three hues: a warm coral, a warm light grey
+# and a sage green of similar strength, so no class dominates.
+SOFT_FATE_COLORS = ("#E59C87", "#DDD9D3", "#8DC3A7")
+
+# With class colours on, both beneficial sets are this one white, whichever their background;
+# translucent enough that the classes behind the front one in the forward panel still show.
+SELECTED_FILL = mpl.colors.to_rgba("#FAF9F6", alpha=0.45)
 
 SHIFT_FRAC = 0.025          # sideways offset between the paired histograms
+LAYER_LABEL_SIZE = 14       # points; the "Evo." / "Anc." names beside the dotted layer guides
+LAYER_LABEL_GAP = 7         # points between a guide's right end and its name
 
 # Panel titles read "<population>, <from> -> <to>".  The arrow is drawn as its own text in
 # a larger font than the title around it, so it reads at a glance.
@@ -107,10 +116,47 @@ def plain_histogram(data, final_bins):
     return np.histogram(data, bins=final_bins, density=True)
 
 
+def draw_class_fill(ax, counts, edges, baseline, band, shift, colors=FATE_COLORS):
+    """A filled histogram coloured deleterious / neutral / beneficial, outlined in black.
+
+    The class boundaries are effects of -``band`` and +``band``; ``shift`` is the sideways
+    offset already applied to ``edges``, and the boundaries move with it, so every effect is
+    coloured by its own class.  A bin straddling a boundary changes colour inside the bin.
+    A ``band`` of zero has no neutral class.  Returns one legend handle per class.
+    """
+    bounds = (-np.inf, shift - band, shift + band, np.inf)
+    for low, high, color in zip(bounds[:-1], bounds[1:], colors):
+        low, high = max(low, edges[0]), min(high, edges[-1])
+        if low >= high:
+            continue
+        cuts = np.concatenate([[low], edges[(edges > low) & (edges < high)], [high]])
+        centers = (cuts[:-1] + cuts[1:]) / 2
+        values = counts[np.searchsorted(edges, centers) - 1] + baseline
+        ax.stairs(values=values, edges=cuts, baseline=baseline, fill=True, facecolor=color,
+                  edgecolor="none", lw=0)
+    ax.stairs(values=counts + baseline, edges=edges, baseline=baseline, fill=False,
+              edgecolor="black", lw=1.1)
+    return tuple(Rectangle((0, 0), 1, 1, facecolor=color, edgecolor="black", linewidth=1.1)
+                 for low, high, color in zip(bounds[:-1], bounds[1:], colors) if low < high)
+
+
+def fixed_width_histogram(data, width):
+    """A density histogram of all of ``data``, with bin edges at whole multiples of ``width``."""
+    first = np.floor(data.min() / width)
+    last = np.ceil(data.max() / width)
+    return np.histogram(data, bins=width * np.arange(first, last + 1), density=True)
+
+
+def zero_aligned_histogram(data, final_bins):
+    """About ``final_bins`` equal bins over all of ``data``, with one bin edge exactly at zero."""
+    return fixed_width_histogram(data, np.ptp(data) / final_bins)
+
+
 # ─────────────────────────────────────  Panels  ───────────────────────────────────
 def create_overlapping_dfes(ax_left, ax_right, dfe_anc, dfe_evo, histograms, headroom,
                             xlim, bins=None, axis_order=-2,
-                            xlabel=r'Fitness effect $(s)$'):
+                            xlabel=r'Fitness effect $(s)$', class_band=None,
+                            class_colors=FATE_COLORS, share_y=False, layer_labels=False):
     """Forward (left) and backward (right) subset-DFE panels for one transition.
 
     ``histograms`` maps a curve role to the histogram callable ``(data, bins)`` for that
@@ -118,6 +164,18 @@ def create_overlapping_dfes(ax_left, ax_right, dfe_anc, dfe_evo, histograms, hea
     ones; ``bins`` maps the same roles to bin counts (default: fig2's).  ``headroom`` turns a
     panel's y-limit into the extra space left above it.  ``xlim`` is the half-width of the
     effect window and ``axis_order`` the power of ten pulled out of its tick labels.
+
+    ``class_band`` colours the propagated subset -- "Evo." on the left, "Anc." on the right, the
+    mutations the fate bars count -- by the bars' classes, neutral being |s| <= ``class_band``
+    (:func:`draw_class_fill`).  It also sets the cut the subsets are selected on, so
+    "beneficial" is s > ``class_band`` here as in the bars, and draws both selected sets in
+    ``SELECTED_FILL``.  ``class_colors`` are the three class colours.  ``None`` selects on
+    s > 0 and leaves every set in its background's own fill.
+
+    ``share_y`` puts both panels on the taller one's y axis, which also raises their back layers
+    equally, and drops the right panel's y tick labels.  ``layer_labels`` names the two layers
+    at the left panel's right edge, in the style of Couce et al. 2024, Fig. 5F: "Evo." beside the
+    raised back guide and "Anc." beside the front baseline, which hold in both panels.
     """
     bins = {**DEFAULT_BINS, **(bins or {})}
     z_frac = 0.1
@@ -139,10 +197,13 @@ def create_overlapping_dfes(ax_left, ax_right, dfe_anc, dfe_evo, histograms, hea
         ]:
             ax.plot([x0, x1], [y0, y1], linestyle=":", color="grey", lw=lw_main)
 
-    bdfe_anc = dfe_anc[dfe_anc > 0]
-    bdfe_evo = dfe_evo[dfe_evo > 0]
-    prop_bdfe_anc = dfe_evo[dfe_anc > 0]     # ancestor-beneficial, read on the evolved
-    prop_bdfe_evo = dfe_anc[dfe_evo > 0]     # evolved-beneficial, read on the ancestor
+    cut = 0.0 if class_band is None else class_band
+    anc_selected, evo_selected = ((ANC_FILL, EVO_FILL) if class_band is None
+                                  else (SELECTED_FILL, SELECTED_FILL))
+    bdfe_anc = dfe_anc[dfe_anc > cut]
+    bdfe_evo = dfe_evo[dfe_evo > cut]
+    prop_bdfe_anc = dfe_evo[dfe_anc > cut]   # ancestor-beneficial, read on the evolved
+    prop_bdfe_evo = dfe_anc[dfe_evo > cut]   # evolved-beneficial, read on the ancestor
 
     def frame(ax, ylim):
         ax.set_xlim(-xlim, xlim)
@@ -150,57 +211,81 @@ def create_overlapping_dfes(ax_left, ax_right, dfe_anc, dfe_evo, histograms, hea
         ax.tick_params(labelsize=16)
         scale_effect_axis(ax, axis_order)
 
-    # ── Left panel: forward propagation ──
+    def propagated(ax, values, edges, baseline, facecolor):
+        """Draw the propagated subset, by class if asked; returns its legend handle."""
+        if class_band is not None:
+            return draw_class_fill(ax, values, edges, baseline, class_band,
+                                   shift=-xlim * SHIFT_FRAC, colors=class_colors)
+        return ax.stairs(values=values + baseline, edges=edges, baseline=0, fill=True,
+                         facecolor=facecolor, edgecolor="black", lw=1.1)
+
+    def legend(ax, *entries):
+        ax.legend(*zip(*entries), frameon=False,
+                  handler_map={tuple: HandlerTuple(ndivide=None, pad=0)})
+
+    # Both panels' histograms come first, so a shared y axis can take the taller of the two.
     counts, bin_edges = histograms["forward_subset"](prop_bdfe_anc, bins["forward_subset"])
     anc_counts, anc_bin_edges = histograms["forward_anchor"](
         bdfe_anc, bins["forward_anchor"])
     dfe_counts, dfe_bin_edges = histograms["forward_backdrop"](
         dfe_evo, bins["forward_backdrop"])
-    bin_edges = bin_edges - xlim * SHIFT_FRAC
-    dfe_bin_edges = dfe_bin_edges - xlim * SHIFT_FRAC
-    anc_bin_edges = anc_bin_edges + xlim * SHIFT_FRAC
-
-    ylim = max(counts.max(), anc_counts.max(), dfe_counts.max()) * (1 + z_frac)
-    z = ylim * z_frac
-    frame(ax_left, ylim)
-    ax_left.stairs(values=counts + z, edges=bin_edges, baseline=0, fill=True,
-                   facecolor=EVO_FILL, edgecolor="black", lw=1.1, label="Evo.")
-    ax_left.stairs(values=dfe_counts + z, edges=dfe_bin_edges, baseline=0, fill=False,
-                   edgecolor="black", linestyle="-.", lw=1.5, label="DFE Evo.")
-    ax_left.add_patch(Rectangle((-xlim, 0), 2 * xlim, z,
-                                facecolor="white", edgecolor="none"))
-    draw_custom_segments(ax_left, xlim, ylim)
-    ax_left.stairs(values=anc_counts, edges=anc_bin_edges, baseline=0, fill=True,
-                   facecolor=ANC_FILL, edgecolor="black", lw=1.1, label="Anc.")
-    ax_left.legend(frameon=False)
-    ax_left.set_xlabel(xlabel)
-    ax_left.set_ylabel('Density')
-
-    # ── Right panel: backward propagation ──
     counts2, bin_edges2 = histograms["backward_subset"](bdfe_evo, bins["backward_subset"])
     anc2_counts, anc2_bin_edges = histograms["backward_anchor"](
         prop_bdfe_evo, bins["backward_anchor"])
     dfe2_counts, dfe2_bin_edges = histograms["backward_backdrop"](
         dfe_anc, bins["backward_backdrop"])
+    ylim_left = max(counts.max(), anc_counts.max(), dfe_counts.max()) * (1 + z_frac)
+    ylim_right = max(counts2.max(), anc2_counts.max(), dfe2_counts.max()) * (1 + z_frac)
+    if share_y:
+        ylim_left = ylim_right = max(ylim_left, ylim_right)
+
+    # ── Left panel: forward propagation ──
+    bin_edges = bin_edges - xlim * SHIFT_FRAC
+    dfe_bin_edges = dfe_bin_edges - xlim * SHIFT_FRAC
+    anc_bin_edges = anc_bin_edges + xlim * SHIFT_FRAC
+
+    ylim = ylim_left
+    z = ylim * z_frac
+    frame(ax_left, ylim)
+    evo = propagated(ax_left, counts, bin_edges, z, EVO_FILL)
+    full = ax_left.stairs(values=dfe_counts + z, edges=dfe_bin_edges, baseline=0, fill=False,
+                          edgecolor="black", linestyle="-.", lw=1.5)
+    ax_left.add_patch(Rectangle((-xlim, 0), 2 * xlim, z,
+                                facecolor="white", edgecolor="none"))
+    draw_custom_segments(ax_left, xlim, ylim)
+    anc = ax_left.stairs(values=anc_counts, edges=anc_bin_edges, baseline=0, fill=True,
+                         facecolor=anc_selected, edgecolor="black", lw=1.1)
+    legend(ax_left, (evo, "Evo."), (full, "DFE Evo."), (anc, "Anc."))
+    ax_left.set_xlabel(xlabel)
+    ax_left.set_ylabel('Density')
+    if layer_labels:
+        # Each name starts just past the right end of its own layer's guide.
+        for name, x, y in (("Evo.", 0.9 * xlim, z * 1.1), ("Anc.", xlim, 0)):
+            ax_left.annotate(name, xy=(x, y), xytext=(LAYER_LABEL_GAP, 0),
+                             textcoords="offset points", ha="left", va="center",
+                             fontsize=LAYER_LABEL_SIZE, annotation_clip=False)
+
+    # ── Right panel: backward propagation ──
     bin_edges2 = bin_edges2 + xlim * SHIFT_FRAC
     dfe2_bin_edges = dfe2_bin_edges - xlim * SHIFT_FRAC
     anc2_bin_edges = anc2_bin_edges - xlim * SHIFT_FRAC
 
-    ylim = max(counts2.max(), anc2_counts.max(), dfe2_counts.max()) * (1 + z_frac)
+    ylim = ylim_right
     z = ylim * z_frac
     frame(ax_right, ylim)
-    ax_right.stairs(values=counts2 + z, edges=bin_edges2, baseline=0, fill=True,
-                    facecolor=EVO_FILL, edgecolor="black", lw=1.1, label="Evo.")
+    evo = ax_right.stairs(values=counts2 + z, edges=bin_edges2, baseline=0, fill=True,
+                          facecolor=evo_selected, edgecolor="black", lw=1.1)
     ax_right.add_patch(Rectangle((-xlim, 0), 2 * xlim, z,
                                  facecolor="white", edgecolor="none"))
     draw_custom_segments(ax_right, xlim, ylim)
-    ax_right.stairs(values=anc2_counts, edges=anc2_bin_edges, baseline=0, fill=True,
-                    facecolor=ANC_FILL, edgecolor="black", lw=1.1, label="Anc.")
-    ax_right.stairs(values=dfe2_counts, edges=dfe2_bin_edges, baseline=0,
-                    edgecolor="black", linestyle="-.", lw=1.5, label="DFE Anc.")
-    ax_right.legend(frameon=False)
+    anc = propagated(ax_right, anc2_counts, anc2_bin_edges, 0, ANC_FILL)
+    full = ax_right.stairs(values=dfe2_counts, edges=dfe2_bin_edges, baseline=0,
+                           edgecolor="black", linestyle="-.", lw=1.5)
+    legend(ax_right, (evo, "Evo."), (anc, "Anc."), (full, "DFE Anc."))
     ax_right.set_xlabel(xlabel)
     ax_right.set_ylabel('Density')
+    if share_y:
+        ax_right.sharey(ax_left)
 
     for ax in (ax_left, ax_right):
         ax.spines['top'].set_visible(False)
@@ -209,6 +294,8 @@ def create_overlapping_dfes(ax_left, ax_right, dfe_anc, dfe_evo, histograms, hea
         ax.spines['left'].set_position(('outward', 10))
         ax.xaxis.set_ticks_position('bottom')
         ax.yaxis.set_ticks_position('left')
+    if share_y:         # after set_ticks_position, which turns the labels back on
+        ax_right.tick_params(axis="y", labelleft=False)
 
 
 def fate_fractions(effects, neutral_band):
@@ -218,7 +305,14 @@ def fate_fractions(effects, neutral_band):
                      np.mean(effects > neutral_band)])
 
 
-def create_fate_bars(ax, dfe_anc, dfe_evo, labels, neutral_band, caption):
+def in_bar_text_color(color):
+    """White on a dark bar segment, near-black on a light one."""
+    red, green, blue = mpl.colors.to_rgb(color)
+    return "white" if 0.299 * red + 0.587 * green + 0.114 * blue < 0.6 else "#222222"
+
+
+def create_fate_bars(ax, dfe_anc, dfe_evo, labels, neutral_band, caption,
+                     colors=FATE_COLORS):
     """One 100% bar per direction: what the beneficial set is in the other background.
 
     Stacked left to right deleterious / neutral / beneficial, the same way round as a fitness
@@ -256,7 +350,7 @@ def create_fate_bars(ax, dfe_anc, dfe_evo, labels, neutral_band, caption):
 
         left = 0.0
         overflow = []       # (segment centre, label) for labels wider than their segment
-        for class_index, (fraction, color) in enumerate(zip(100 * fractions, FATE_COLORS)):
+        for fraction, color in zip(100 * fractions, colors):
             if fraction <= 0:
                 continue
             ax.barh(y, fraction, height, left=left, color=color, edgecolor="black",
@@ -264,7 +358,7 @@ def create_fate_bars(ax, dfe_anc, dfe_evo, labels, neutral_band, caption):
             center = left + fraction / 2
             label = ax.text(center, y, f"{fraction:.1f}%", ha="center",
                             va="center", fontsize=16,
-                            color=FATE_TEXT_COLORS[class_index])
+                            color=in_bar_text_color(color))
             # Measure the actual glyph width, including padding, in display pixels.
             segment_width = (ax.transData.transform((left + fraction, y))[0]
                              - ax.transData.transform((left, y))[0])
@@ -300,7 +394,7 @@ def create_fate_bars(ax, dfe_anc, dfe_evo, labels, neutral_band, caption):
                 color="black", linespacing=1.15)
 
     shown = [i for i in range(len(FATE_CLASSES)) if with_neutral or FATE_CLASSES[i] != "Neutral"]
-    handles = [Rectangle((0, 0), 1, 1, facecolor=FATE_COLORS[i], edgecolor="black",
+    handles = [Rectangle((0, 0), 1, 1, facecolor=colors[i], edgecolor="black",
                          linewidth=1.0) for i in shown]
     ax.legend(handles, [FATE_CLASSES[i] for i in shown], loc="upper left",
               bbox_to_anchor=(0, directions[-1][-1] - height / 2 - 0.28),

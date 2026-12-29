@@ -71,7 +71,7 @@ SUBSETS
 -------
 ``TAIL_EXCLUSIONS`` are fractions of the library dropped from the ancestral side, ranked on
 |s| and dropping the LARGEST -- ``EXCLUSION_MODE = "magnitude"``, the rule ``cmn_scatter``
-applies in fig2 row 2 and figs S10-S13. Each transition has one cache. Figures 4 and S15
+applies in fig2 row 2 and figs S9-S12. Each transition has one cache. Figures 4 and S14
 select the full library and one cut by value through ``column_for``.
 
 
@@ -86,7 +86,7 @@ To build a set ahead of time: ``[load_or_run(t) for t in select("dataset=limdi")
 READING A CACHE
 ---------------
 The same file also reads the caches back, so the writer and its readers cannot disagree on
-the layout. Figures 4 and S15 go
+the layout. Figures 4 and S14 go
 through ``find_cache`` and ``cmn_walkpanel.curves`` (which uses ``read_cache`` and
 ``column_for``), and Table S4 uses ``find_cache`` only:
 
@@ -353,10 +353,6 @@ _LIMDI_SUBSTITUTIONS = {
     "Ara-1": 1100, "Ara-2": 1000, "Ara-3": 800, "Ara-4": 1300, "Ara-5": 90, "Ara-6": 90,
     "Ara+1": 125, "Ara+2": 70, "Ara+3": 1800, "Ara+4": 70, "Ara+5": 80, "Ara+6": 2600,
 }
-# Mutations fixed DURING each Couce interval, from ltee_muts as quoted in the main text:
-# roughly 8 over 0K -> 2K and 22 over 2K -> 15K, hence 30 cumulative.  Small enough to sit
-# inside the walk, so these transitions are read at a fixed step.
-_COUCE_SUBSTITUTIONS = {("0K", "2K"): 8, ("0K", "15K"): 30, ("2K", "15K"): 22}
 
 
 def _build_registry() -> dict[str, Transition]:
@@ -376,13 +372,13 @@ def _build_registry() -> dict[str, Transition]:
     # DM25.  One lineage, three sequenced timepoints, so the transitions are the two
     # consecutive intervals plus the whole span.  A walk out of 2K starts on the landscape the
     # population was actually on at 2K, hence its own fit rather than the 0K one.
-    for early, late in (("0K", "2K"), ("0K", "15K"), ("2K", "15K")):
+    for (early, late), count in cmn_exper.COUCE_SUBSTITUTIONS.items():
         key = f"couce_{early}_{late}"
         registry[key] = Transition(
             key=key, dataset="couce", medium="DM25", ancestor=early, evolved=late,
             fit_key=f"couce_{early}", label=f"ARA+2 {early}→{late} (DM25)",
             probe_rule="observed_window", termination="hold",
-            substitutions=_COUCE_SUBSTITUTIONS[(early, late)], read_at="substitutions")
+            substitutions=count, read_at="substitutions")
     return registry
 
 
@@ -493,7 +489,7 @@ def ladder(cache: dict[str, object], time: int | None, exclusions=None) -> dict[
 
     ``time`` is a step index, or ``None`` to read each walk at its own terminal step.
     The latent median is over walks. The noisy median pools walks and noise replicates.
-    Figures 4 and S15 compute means and SDs separately in ``cmn_walkpanel.curves``.
+    Figures 4 and S14 compute means and SDs separately in ``cmn_walkpanel.curves``.
 
     ``exclusions`` reduces the result to those fractions, in that order, looked up by value
     through ``column_for``.
@@ -556,7 +552,7 @@ def require_mode(cache: dict[str, object], mode: str, exclusions) -> None:
 def column_for(cache: dict[str, object], fraction: float) -> int:
     """The column index holding one exclusion fraction, looked up BY VALUE.
 
-    Figures 4 and S15 use the full library plus a single cut, p* (Table S5, 11.25%) for
+    Figures 4 and S14 use the full library plus a single cut, p* (Table S5, 11.25%) for
     Limdi and 4% for Couce. Selecting a rung by its column
     number is the one mistake in this pipeline that produces a plausible wrong answer instead
     of an error: an index copied from one cache to another silently draws a different subset

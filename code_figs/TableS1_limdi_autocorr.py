@@ -37,7 +37,7 @@ Genes are matched on the metadata row index of the .npy fitness matrices.
     paper's central finding that the landscape is largely conserved.  Matching on the row
     index of the .npy matrices is exact and gives r ~ 0.85-0.9.
 
-ALL AND BULK. Figures S10 and S11 report Pearson r over all matched pairs (r_100) and
+ALL AND BULK. Figures S9 and S10 report Pearson r over all matched pairs (r_100) and
 over the bulk (r_89). The bulk excludes the largest floor(p* × n) absolute effects
 in the first measurement, using the ancestor for transitions and green for controls.
 The pooled p* from Table S5 is 11.25%, so 88.75% retained rounds to 89 in the column names.
@@ -134,7 +134,7 @@ def limdi_half_max_cut():
     raise SystemExit(f"{HALF_MAX_TABLE} has no pooled row")
 
 
-# Same partition as Figures S10 and S11. The rounded percentage is only a column label.
+# Same partition as Figures S9 and S10. The rounded percentage is only a column label.
 TAIL_EXCLUSIONS = (0.0, limdi_half_max_cut())
 
 
@@ -240,7 +240,7 @@ def inverse_variance_pearson(a, a_err, b, b_err):
 
 
 def ancestor_exclusion_ladder(a, b):
-    """Return counts, thresholds and Pearson r for all pairs and the Figure S10/S11 bulk.
+    """Return counts, thresholds and Pearson r for all pairs and the Figure S9/S10 bulk.
 
     Rank finite pairs by |a|, using the founder or green channel as the first measurement.
     """
@@ -270,7 +270,7 @@ def make_row(dataset, transition, pairs, population, kind):
     "Ara+4 green -> red" the old string-splitting would have looked up "red" and found nothing,
     silently un-flagging the one row that is the direct evidence for the exclusion.
 
-    Both unweighted correlations use measured effects, with one bulk cut as in Figures S10–S11.
+    Both unweighted correlations use measured effects, with one bulk cut as in Figures S9–S10.
     """
     a, a_err, b, b_err = (np.asarray(v, float) for v in pairs)
     r_w, n_w = inverse_variance_pearson(a, a_err, b, b_err)
@@ -337,7 +337,7 @@ def build_rows():
     that very measurement rather than against a panel average.  That adjacency is the point: the
     twelve 50K clones do NOT measure equally well, and a single shared ceiling hides it.
 
-    As in Figure S11, green defines the bulk for each technical control.
+    As in Figure S10, green defines the bulk for each technical control.
     """
     rows = [replicate_row(pop) for pop in LIMDI_ANCESTORS]
     for anc in LIMDI_ANCESTORS:

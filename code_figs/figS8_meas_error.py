@@ -2,7 +2,7 @@ r"""Figure S8: measurement error of the three ancestral libraries, and a two-par
 
 Figure 4 adds noise to the simulated walks by giving each simulated mutation the published error
 of the empirical gene at its own effect rank.  This figure shows that error against the effect
-for the three ancestral libraries used in Figures 4 and S15 -- REL606 and REL607 in the LB
+for the three ancestral libraries used in Figures 4 and S14 -- REL606 and REL607 in the LB
 dataset (Limdi) and REL606 in the DM25 dataset (Couce 0K) -- and a closed form that captures its whole s-dependence in each:
 
     epsilon(s) = epsilon_0 [1 + ln(1 + d/b)],    d = max(-s, 0).
