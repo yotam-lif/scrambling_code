@@ -26,21 +26,17 @@
        id="rect2" />
     <marker
        style="overflow:visible"
-       id="ColoredTriangle"
+       id="OpenChevron"
        refX="0"
        refY="0"
-       orient="auto-start-reverse"
-       inkscape:stockid="Colored triangle"
+       orient="auto"
        markerWidth="1"
        markerHeight="1"
        viewBox="0 0 1 1"
-       inkscape:isstock="true"
-       inkscape:collect="always"
        preserveAspectRatio="xMidYMid">
       <path
-         transform="scale(0.5)"
-         style="fill:context-fill;fill-rule:evenodd;stroke:context-stroke;stroke-width:2"
-         d="M 5.77,0 -2.88,5 V -5 Z"
+         style="fill:none;stroke:context-stroke;stroke-width:1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
+         d="M 0,0 H 2.9 M -1.696,-3.857 L 2.9,0 -1.696,3.857"
          id="path228" />
     </marker>
     <rect
@@ -5679,8 +5675,16 @@
        inkscape:label="Evolution through time">
       <path
          id="evolution-arrow"
-         d="M 641.5,270 L 648.5,270 L 650,450 L 658,450 L 645,470 L 632,450 L 640,450 Z"
+         d="M 641.5,270 L 648.5,270 L 649.5,465.5 L 640.5,465.5 Z"
          fill="url(#polished-evolution-gradient)"
+         stroke-linejoin="round" />
+      <path
+         id="evolution-arrow-head"
+         d="M 628.93,446.35 L 645,465.5 L 661.07,446.35"
+         fill="none"
+         stroke="url(#polished-evolution-gradient)"
+         stroke-width="9"
+         stroke-linecap="round"
          stroke-linejoin="round" />
       <text
          id="evolution-label"
@@ -6057,7 +6061,7 @@
          stroke-linecap="round"
          marker-end="url(#c-evolution-tip-v2)"
          stroke-dasharray="7, 6"
-         style="stroke-width:2.15061;stroke-dasharray:6.45184, 6.45184;stroke-dashoffset:0;marker-end:url(#ColoredTriangle)" />
+         style="stroke-width:2.15061;stroke-dasharray:6.34798, 6.34798;stroke-dashoffset:0;marker-end:url(#OpenChevron)" />
       <path
          id="c-trajectory-ara2"
          d="m 164.24592,1047.5812 c 99.86228,46.4781 259.00247,47.3518 325.64625,-0.6973 1.62019,-1.1681 1.3675,-0.5527 9.44776,-6.749"
@@ -6068,7 +6072,7 @@
          marker-end="url(#c-evolution-tip-v2)"
          stroke-dasharray="7, 6"
          sodipodi:nodetypes="csc"
-         style="stroke-width:2.23985;stroke-dasharray:6.71955, 6.71955;stroke-dashoffset:0;marker-end:url(#ColoredTriangle)" />
+         style="stroke-width:2.23985;stroke-dasharray:6.69821, 6.69821;stroke-dashoffset:0;marker-end:url(#OpenChevron)" />
     </g>
     <g
        id="c-sampled-neighborhood-0"
@@ -6416,7 +6420,7 @@
          stroke-linecap="round"
          marker-end="url(#c-evolution-tip-v2)"
          stroke-dasharray="7, 6"
-         style="stroke-width:2.23985;stroke-dasharray:6.71955, 6.71955;stroke-dashoffset:0;marker-end:url(#ColoredTriangle)" />
+         style="stroke-width:2.23985;stroke-dasharray:6.61062, 6.61062;stroke-dashoffset:0;marker-end:url(#OpenChevron)" />
       <text
          x="637.4054"
          y="786.61505"
