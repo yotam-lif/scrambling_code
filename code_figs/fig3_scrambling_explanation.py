@@ -172,8 +172,9 @@ def main():
     A=panel('A — scrambling and mutation effects','panel-a-overlays',plot_boxes[0],75)
     B=panel('B — contours and mutation effects','panel-b-overlays',plot_boxes[1],863)
     el(A,'ellipse',cx=454.5,cy=374,rx=218.9,ry=214.3,fill='none',stroke='white',stroke_width=2.6,stroke_dasharray='15 15')
-    path(A,'M 319.0,171.3 A 247.5,242.2 0 0 1 591.4,172.2','none',stroke='url(#arc-fade)',stroke_width=7,stroke_linecap='round')
-    path(A,'M 617.5,191.8 L 575.3,184.5 L 597.7,153.8 Z','white')
+    # White arrows have open chevron heads, unlike the filled heads of the mutation arrows.
+    path(A,'M 319.0,171.3 A 247.5,242.2 0 0 1 617.5,191.8','none',stroke='url(#arc-fade)',stroke_width=7,stroke_linecap='round')
+    path(A,'M 612.2,160.2 L 617.5,191.8 L 585.5,191.5','none',stroke='white',stroke_width=7,stroke_linecap='round',stroke_linejoin='round')
     coin(A,311.4,211.8,'A-starting-genotype');coin(A,620.2,234.0,'A-scrambled-genotype')
     green='#62b33e';red='#c83c31'
     path(A,'M 339.6,248.1 L 391.6,321.4 L 403.1,311.9 L 408.7,351.1 L 373.9,333.1 L 386.1,324.7 Z',green)
@@ -191,8 +192,8 @@ def main():
     path(B,'M 440,1102 L 621,1099 L 621,1086 L 651,1102 L 621,1118 L 621,1105 Z',shade(reds,1.0))
     path(B,'M 444,1125 L 507,1168 L 512,1158 L 522,1182 L 496,1177 L 503,1171 Z',shade(greens,0.1))
     path(B,'M 390,1123 L 307,1207 L 299,1197 L 289,1228 L 319,1215 L 311,1210 Z',shade(reds,0.9))
-    label(path(B,'M 317.1,1010.9 L 369.1,1067.5','none',stroke='url(#arc-fade-b)',stroke_width=5.5,stroke_linecap='round'),'Low-to-high-fitness arrow')
-    label(path(B,'M 384.7,1084.4 L 357.6,1072.7 L 375.3,1056.4 Z','white'),'Low-to-high-fitness arrow')
+    label(path(B,'M 317.1,1010.9 L 381.7,1081.1','none',stroke='url(#arc-fade-b)',stroke_width=5.5,stroke_linecap='round'),'Low-to-high-fitness arrow')
+    label(path(B,'M 380.7,1060.1 L 381.7,1081.1 L 360.9,1078.4','none',stroke='white',stroke_width=5.5,stroke_linecap='round',stroke_linejoin='round'),'Low-to-high-fitness arrow')
     coin(B,295,981,'B-low-fitness-genotype');coin(B,410,1106,'B-high-fitness-genotype')
     # Label each individual editable shape for Inkscape's Objects panel.
     for panel_node in [A,B]:
