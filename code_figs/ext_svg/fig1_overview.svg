@@ -2693,22 +2693,6 @@
            x="142"
            dy="0"
            id="tspan15">LB dataset</tspan></text>
-      <path
-         d="M 37.2037,121 V 357"
-         fill="none"
-         stroke="#a6afb6"
-         stroke-width="1.2"
-         stroke-dasharray="1,4"
-         stroke-linecap="round"
-         id="path15" />
-      <path
-         d="M 190,66 V 357"
-         fill="none"
-         stroke="#a6afb6"
-         stroke-width="1.2"
-         stroke-dasharray="1,4"
-         stroke-linecap="round"
-         id="path16" />
       <g
          id="fan-rel606">
         <path
@@ -3587,41 +3571,29 @@
            x="142"
            dy="0"
            id="tspan29">DM25 dataset</tspan></text>
-      <path
-         d="M 37.2037,113.55711 V 158"
-         fill="none"
-         stroke="#a6afb6"
-         stroke-width="1.2"
-         stroke-dasharray="1,4"
-         stroke-linecap="round"
-         id="path30" />
-      <path
-         d="M 110,73.05711 V 158"
-         fill="none"
-         stroke="#a6afb6"
-         stroke-width="1.2"
-         stroke-dasharray="1,4"
-         stroke-linecap="round"
-         id="path31" />
-      <path
-         d="M 190,73.05711 V 158"
-         fill="none"
-         stroke="#a6afb6"
-         stroke-width="1.2"
-         stroke-dasharray="1,4"
-         stroke-linecap="round"
-         id="path32" />
       <g
          id="dm25-lineage"
          transform="translate(0,-507.01373)">
         <path
-           d="m 37.2037,620.57084 72.7963,-40.5 h 48.86887 m -0.86887,0 h 32"
+           id="dm25-descent"
+           d="M 37.2037,580.07084 H 190"
            fill="none"
            stroke="#8c9eac"
-           stroke-width="1.7"
-           stroke-linejoin="round"
-           id="path146-2"
-           sodipodi:nodetypes="ccccc" />
+           stroke-width="1.7" />
+        <g
+           id="dm25-reference-comparisons"
+           fill="none"
+           stroke="#637d91"
+           stroke-width="2.25"
+           stroke-dasharray="0.15,6"
+           stroke-linecap="round">
+          <path
+             id="dm25-rel606-2k"
+             d="M 37.2037,620.57084 110,580.07084" />
+          <path
+             id="dm25-rel606-15k"
+             d="M 37.2037,620.57084 190,580.07084" />
+        </g>
         <g
            transform="matrix(0.95,0,0,1,190,580.07084)"
            id="g147-5">
@@ -3662,7 +3634,7 @@
            text-anchor="start"
            id="text147-3">ARA+2</text>
         <g
-           transform="matrix(1.175,0,0,1.25,37.2037,620.57084)"
+           transform="matrix(1.175,0,0,1.25,37.2037,580.07084)"
            id="g159-5">
           <rect
              x="-20"
@@ -3695,7 +3667,7 @@
         </g>
         <text
            x="37.203701"
-           y="654.57086"
+           y="560.57084"
            font-size="17px"
            fill="#333b43"
            text-anchor="middle"
@@ -3704,6 +3676,49 @@
            stroke-width="5"
            stroke-linejoin="round"
            paint-order="stroke fill">REL607</text>
+        <g
+           transform="matrix(1.175,0,0,1.25,37.2037,620.57084)"
+           id="dm25-rel606-g159-5">
+          <rect
+             x="-20"
+             y="-10"
+             width="40"
+             height="20"
+             rx="10"
+             fill="#f5f9fc"
+             stroke="#7098b3"
+             stroke-width="1.35"
+             id="dm25-rel606-rect158-9" />
+          <rect
+             x="-17.799999"
+             y="-7.8000002"
+             width="35.599998"
+             height="15.6"
+             rx="7.8000002"
+             fill="none"
+             stroke="#bfd2df"
+             stroke-width="0.65"
+             id="dm25-rel606-rect159-2" />
+          <path
+             d="m -11,0 c -4,-8 8,-7 7,-1 -1,6 -8,5 -6,0 3,-5 13,-5 13,0 0,6 -7,5 -6,1 2,-5 14,-4 15,0 2,5 -7,6 -7,2 -1,-4 -10,5 -15,1 -4,-2 -1,-6 -1,-3"
+             fill="none"
+             stroke="#6d8ca5"
+             stroke-width="0.9"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             id="dm25-rel606-path159-6" />
+        </g>
+        <text
+           x="37.203701"
+           y="654.57086"
+           font-size="17px"
+           fill="#333b43"
+           text-anchor="middle"
+           id="dm25-rel606-text159-2"
+           stroke="#ffffff"
+           stroke-width="5"
+           stroke-linejoin="round"
+           paint-order="stroke fill">REL606</text>
         <g
            transform="matrix(0.95,0,0,1,110,580.07084)"
            id="g147-5-7">
