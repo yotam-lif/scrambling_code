@@ -16,7 +16,7 @@ from r ~ 0.95-0.98 there to what these panels show is epistasis rather than assa
 Panels are drawn by the same code as fig2 row 2 (``cmn/cmn_scatter.py``): a hexagonal map of
 the fraction of mutants per bin on a per-panel log scale, the identity line, an outlined
 near-neutral bulk, and Pearson rho over every pair (rho_All) and again after dropping the largest
-p* of |ancestral effect| (rho_Bulk) -- the pooled Limdi half-max edge from Table S5, the same cut
+p* of |ancestral effect| (rho_Bulk) -- the pooled Limdi half-max edge from Table S6, the same cut
 as fig2 D-E.  The exclusion is defined only from the x (ancestral) measurement and
 never from y, so the retained subset is not conditioned on the outcome whose correlation is
 reported, and ranking on |s| keeps it symmetric about zero.
@@ -32,7 +32,7 @@ s = +0.125.  Points below the floor are hidden only; they still count toward the
 the Pearson r.
 
 Run from anywhere:  python code_figs/figS9_limdi_evolved.py
-Inputs:             data/data_limdi/, data/TableS5_limdi_half_max.csv
+Inputs:             data/data_limdi/, data/TableS6_limdi_half_max.csv
 Output:             figs_paper/figS9_limdi_evolved.pdf
 """
 

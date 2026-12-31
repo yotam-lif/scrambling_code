@@ -46,7 +46,7 @@ Row 2 (D-F)  Paired-effect scatters with nested ancestor-defined tail exclusions
     Each reports Pearson rho over every pair (rho_All) and again over the pairs whose x effect
     is smallest in ABSOLUTE value (rho_Bulk) -- one partition per panel.  D and E drop the
     largest p* of |s|, the half-max edge of -dr/dp of the pooled r(p) over the ten retained
-    Limdi lineages, read from Table S5 (``data/TableS5_limdi_half_max.csv``, row
+    Limdi lineages, read from Table S6 (``data/TableS6_limdi_half_max.csv``, row
     ``pooled``, column ``p_star``; the CSV is committed, and the script that made it is not
     in this repo).
     One panel-wide cut rather than Ara+2's own edge, so D is cut at the same fraction as the
@@ -73,7 +73,7 @@ read on one scale.  Points below the floor are hidden only.
 
 Run from anywhere:  python code_figs/fig2_scrambling_exper_res.py
 Inputs:             data/data_couce/ (0K, 2K), data/data_limdi/ (REL607, Ara+2),
-                    data/TableS5_limdi_half_max.csv
+                    data/TableS6_limdi_half_max.csv
 Output:             figs_paper/fig2_scrambling_exper_res.pdf
 """
 

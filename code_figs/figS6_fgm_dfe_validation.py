@@ -9,7 +9,7 @@ r"""Theoretical FGM DFEs against simulation, and the far-field expansion of the 
   C  Bulk of the heavy-tailed DFE, in the scaled variable x = Delta / (R sigma): exact (thick
      light lines) and the far-field approximation, first order in sigma/R, of
      eq:ht-dfe-far-field (dashed). n and sigma/R are fixed and mu varies; mu = 0.4 and 1.2 are
-     close to the values fitted to the LB and DM25 ancestors (Table S4).
+     close to the values fitted to the LB and DM25 ancestors (Table S5).
   D  The same curves in the deleterious tail, on log axes as in the inset of B. The
      inset shows the approximation divided by the exact DFE.
      The approximation is expected to fail beyond |x| ~ R / sigma (|Delta| ~ R^2), where the

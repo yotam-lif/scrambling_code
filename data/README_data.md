@@ -7,9 +7,9 @@ across backgrounds. The identity of that disruption depends on the experiment.
 
 | Comparison | Input under `data/` | Match on | Main consumers |
 |---|---|---|---|
-| Ancestor to 50,000 generations across the 12 LTEE populations | [data_limdi/](data_limdi/) | Original gene row in REL606 metadata | Figs. 2, 4, S7, S8, S9, S10, S14 and Tables S1, S4, S5 |
-| Ancestor, 2,000 and 15,000 generations in the Ara+2 series | [data_couce/](data_couce/) | `alle`, a segment of a locus | Figs. 2, 4, S7, S8, S14 and Tables S2, S4 |
-| REL606 and the S and L ecotypes of Ara−2 in the same environment | [data_ascensao/](data_ascensao/) | `gene_ID` within an experiment | Figs. S11, S12 and Table S3 |
+| Ancestor to 50,000 generations across the 12 LTEE populations | [data_limdi/](data_limdi/) | Original gene row in REL606 metadata | Figs. 2, 4, S7, S8, S9, S10, S14 and Tables S1, S5, S6 |
+| Ancestor, 2,000 and 15,000 generations in the Ara+2 series | [data_couce/](data_couce/) | `alle`, a segment of a locus | Figs. 2, 4, S7, S8, S14 and Tables S2, S5 |
+| REL606 and the S and L ecotypes of Ara−2 in the same environment | [data_ascensao/](data_ascensao/) | `gene_ID` within an experiment | Figs. S11, S12 and Tables S3, S4 |
 | Combined Ascensao effects and errors in array form | [data_ascensao_2/](data_ascensao_2/) | Position in that experiment's `genes.npy` | Array loaders and validation of the combined fits |
 
 The [root README](../README.md) lists the scripts. [`cmn_exper.py`](../cmn/cmn_exper.py)
@@ -40,7 +40,7 @@ monocultures and communities. This project uses the monocultures.
 
 **LB and DM25.** Both studies selected mutant libraries on LB agar and measured
 fitness in DM25 ([supplement, pp. 2 and 7–8](../Theory/Baym_supp.pdf#page=2)).
-The labels in the figures and Table S4 distinguish the starting samples used in the fits.
+The labels in the figures and Table S5 distinguish the starting samples used in the fits.
 
 - **Limdi (LB)** includes the frozen library made from LB colonies as time zero.
 - **Couce (DM25)** omits the LB library sample and fits the five DM25 competition
@@ -51,7 +51,7 @@ including Ara+2. The Limdi comparisons use the measured REL607 library for Ara+
 populations. For Couce, the [INSeq archive](https://zenodo.org/records/7985455)
 identifies the measured 0K strain as REL606. Its `R606_table_updated(HiSeq).txt`
 matches the Ara+2 `Rtable_updated(fuzz).txt` byte for byte. Figure 1B shows the
-Ara+2 founder, REL607. Figures 4C and S8C and Table S4 identify the assayed 0K
+Ara+2 founder, REL607. Figures 4C and S8C and Table S5 identify the assayed 0K
 sample as REL606.
 
 The [detailed audit of the two studies](../Theory/Baym24_data_guide.md) covers the
@@ -83,7 +83,7 @@ for cross-population comparisons.
 
 Table S1 pairs Ara− clones with REL606 and Ara+ clones with REL607. It reports all
 12 transitions and 14 controls. The `excluded` field flags Ara−2 and Ara+4.
-Their individual results remain visible, while the pooled Table S5 cutoff uses the
+Their individual results remain visible, while the pooled Table S6 cutoff uses the
 other ten lineages.
 
 The rest of `Analysis/` includes upstream notebooks, structural variation results,
@@ -143,12 +143,14 @@ files would give a different estimator. U has four replicates, all others have t
 | GHI | I | G | H | Acetate, variable daily dilution, exponential growth |
 | PQT | T | P | Q | DM25, transfer at the end of exponential growth |
 | U | U | — | — | Separate eight-day DM25 repeat, controls only |
+| F | — | FS | FL | DM25, daily 1:100 transfer, S and L libraries together in the same flasks |
 
 Each CSV has four columns. `gene_ID` is the unique locus identifier (`ECB_#####`),
 `gene_symbol` the display name, `s` the estimated effect per generation and `s_std`
 its reported uncertainty. Match on `gene_ID`. The SLR combined tables, for example,
 contain 3,021 genes in R and 2,361 in L, of which 2,329 occur in both. Table S3 uses
-all five experiments. Figs. S11 and S12 show selected comparisons from SLR, MNO and GHI.
+the five monoculture experiments, and Table S4 compares S with L in F and in the four
+experiments that have both. Figs. S11 and S12 show selected comparisons from SLR, MNO and GHI.
 
 `data_ascensao_2/` stores the same four three-strain experiments in array form.
 In each directory, `genes.npy` sets the local symbol order. `R.npy`, `S.npy` and
@@ -191,7 +193,7 @@ defines `n_fixed_mut` in its script. Table S2 and Figures 4E and S14 share
 
 ### Reading the supplementary tables
 
-In Tables S1–S3, `n_100` counts matched pairs and `r_100` is their Pearson correlation.
+In Tables S1–S4, `n_100` counts matched pairs and `r_100` is their Pearson correlation.
 `r_100_w` weights pairs by the inverse sum of the two error variances. For the bulk
 columns the scripts rank by absolute effect in the **first** measurement (ancestor,
 earlier time, first replicate or first fit). They discard the largest
@@ -203,8 +205,9 @@ the remaining count and `r_*` the unweighted correlation of the remaining pairs.
 | [Table S1](TableS1_limdi_autocorr.csv) | Limdi transitions and green/red controls. The suffix `89` rounds the retained 88.75% to a whole percent for the column name. |
 | [Table S2](TableS2_couce_autocorr.csv) | Three Couce transitions and three within-background fit comparisons. The suffix `96` indicates a 4% exclusion. |
 | [Table S3](TableS3_ascensao_autocorr.csv) | Ascensao transitions and replicate pairs. `f98` divides each `r_98` by the R replicate 1 vs 2 value in that experiment. The ratio can exceed one. |
-| [Table S4](TableS4_fgm_params.csv) | Fits of canonical and heavy-tailed Fisher's geometric models. Separate columns record fit intervals and parameters used in simulated walks. See the root README for cache dependencies. |
-| [Table S5](TableS5_limdi_half_max.csv) | The exclusion percentage where the decline in correlation slows to half its peak rate, with bootstrap intervals. The pooled `p_star` of 11.25 is a percentage. This table also supplies the cutoff to Table S1 and the figures. |
+| [Table S4](TableS4_ascensao_shared_flasks.csv) | S vs L in shared (F) and separate flasks, with the F replicate pairs. The bulk is defined by S, or by replicate 1. |
+| [Table S5](TableS5_fgm_params.csv) | Fits of canonical and heavy-tailed Fisher's geometric models. Separate columns record fit intervals and parameters used in simulated walks. See the root README for cache dependencies. |
+| [Table S6](TableS6_limdi_half_max.csv) | The exclusion percentage where the decline in correlation slows to half its peak rate, with bootstrap intervals. The pooled `p_star` of 11.25 is a percentage. This table also supplies the cutoff to Table S1 and the figures. |
 | [Historical tail table](Table_tail_autocorr.csv) | Older analysis restricted to the ancestral deleterious tail. Its generator is no longer in the working tree. |
 
 ## Restoring inputs and checking a checkout
@@ -222,6 +225,7 @@ check the paths in the first table before running any downloads.
   builders read the authors' GitHub release over the network, resolve Git LFS files
   and overwrite the local CSVs and error arrays, respectively. The first verifies
   the combined estimates against the arrays. The second is optional for Table S3.
+  Neither fetches the six F files, which come from `E_F/data/fitness` in the same release.
 
 ```sh
 python data/data_ascensao_2/build_monoculture_from_repo.py
@@ -229,14 +233,15 @@ python data/data_ascensao_2/build_stds_from_repo.py
 ```
 
 To check all three datasets without overwriting the paper tables, run these with
-Table S5 in place. The output files go to a new temporary directory.
+Table S6 in place. The output files go to a new temporary directory.
 
 ```sh
 out=$(mktemp -d)
 python code_figs/TableS1_limdi_autocorr.py --out "$out/TableS1_limdi_autocorr.csv"
 python code_figs/TableS2_couce_autocorr.py --out "$out/TableS2_couce_autocorr.csv"
 python code_figs/TableS3_ascensao_autocorr.py --out "$out/TableS3_ascensao_autocorr.csv"
+python code_figs/TableS4_ascensao_shared_flasks.py --out "$out/TableS4_ascensao_shared_flasks.csv"
 ```
 
-To regenerate Table S5, the command used for the saved values is
+To regenerate Table S6, the command used for the saved values is
 `python code_figs/figS7_separating_bulk.py --write-table`. It also rewrites Fig. S7.

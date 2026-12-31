@@ -126,9 +126,9 @@ SHALLOW_MAGNITUDE_EXCLUSIONS = (0.00, 0.02)
 INSET_LIMITS = (-0.05, 0.05)
 
 # Limdi panels cut at the pooled half-max edge p* of -dr/dp over the ten retained lineages,
-# read from Table S5 by :func:`limdi_half_max_cut`, rather than at a round 10%.
+# read from Table S6 by :func:`limdi_half_max_cut`, rather than at a round 10%.
 HALF_MAX_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data",
-                              "TableS5_limdi_half_max.csv")
+                              "TableS6_limdi_half_max.csv")
 R_LABELS = ("All", "Bulk")
 
 # Lower limit of both axes in every Limdi and Couce panel; points below it are not drawn but
@@ -456,9 +456,9 @@ def finish_density_panel(ax, x, y, results, leader=BULK_LEADER, key_rect=DENSITY
 
 
 def limdi_half_max_cut(lineage="pooled"):
-    """The half-max edge p* of a Table S5 row, as a fraction.
+    """The half-max edge p* of a Table S6 row, as a fraction.
 
-    Read from ``data/TableS5_limdi_half_max.csv``, which
+    Read from ``data/TableS6_limdi_half_max.csv``, which
     ``code_figs/figS7_separating_bulk.py --write-table`` makes.
     """
     with open(HALF_MAX_TABLE, newline="") as fh:

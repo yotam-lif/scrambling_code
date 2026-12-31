@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Table S4: fitted FGM parameters for every background the paper simulates from.
+r"""Table S5: fitted FGM parameters for every background the paper simulates from.
 
 Four DFEs, one row each, all fitted by the same full unbinned maximum likelihood as Figure 4
 (``code_figs/fig4_autocorrelation.py``, cached in ``cache/shared/fgm_fits.json``).  Point estimates come
@@ -84,7 +84,7 @@ The approximate 95% confidence intervals for r, sigma and mu are observed-inform
 Canonical lower limits are clipped to the support of the observed data. These describe
 local likelihood curvature; they do not account for uncertainty in choosing n.
 
-    data/TableS4_fgm_params.csv
+    data/TableS5_fgm_params.csv
     columns: dataset, background, assay, N, s_min, s_max,
              canon_n_cont, canon_n, canon_n_ci_low, canon_n_ci_high, canon_r, canon_r_ci_low, canon_r_ci_high,
              canon_sigma, canon_sigma_ci_low, canon_sigma_ci_high, canon_loglik,
@@ -95,8 +95,8 @@ local likelihood curvature; they do not account for uncertainty in choosing n.
              dloglik_heavy_minus_canon
 
 Run:
-    python code_figs/TableS4_fgm_params.py
-    python code_figs/TableS4_fgm_params.py --latex     # a tabular for the SI
+    python code_figs/TableS5_fgm_params.py
+    python code_figs/TableS5_fgm_params.py --latex     # a tabular for the SI
 """
 import argparse
 import csv
@@ -117,7 +117,7 @@ from cmn.cmn_cauchy_fgm import cauchy_fgm_dfe_logpdf, cauchy_fgm_survival  # noq
 from cmn.cmn_exper import DATA_DIR  # noqa: E402
 
 FIT_JSON = cmn_walksim.FIT_JSON
-OUT_CSV = os.path.join(DATA_DIR, "TableS4_fgm_params.csv")
+OUT_CSV = os.path.join(DATA_DIR, "TableS5_fgm_params.csv")
 
 COLUMNS = ["dataset", "background", "assay", "N", "s_min", "s_max",
            "canon_n_cont", "canon_n", "canon_n_ci_low", "canon_n_ci_high", "canon_r", "canon_r_ci_low", "canon_r_ci_high",

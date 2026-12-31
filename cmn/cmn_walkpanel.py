@@ -13,7 +13,7 @@ WHAT A PANEL SHOWS
 
 Two subsets are drawn per panel by default: the whole library, and the library minus its
 largest-|s| ancestral fraction.  Which fraction is the caller's business -- the pooled
-half-max edge p* of Table S5 (11.25%) for Limdi, whose effects run out to |s| = 0.65, and 4% for
+half-max edge p* of Table S6 (11.25%) for Limdi, whose effects run out to |s| = 0.65, and 4% for
 Couce, whose effects are compact enough that a
 10% cut reaches inside the bulk -- and it is named as a FRACTION, never as a column index.
 ``cmn_walksim.column_for`` then finds it in whatever ladder that cache happens to hold.

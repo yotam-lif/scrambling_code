@@ -15,7 +15,7 @@ Pearson rho between ancestral and evolved effects is recomputed on what is left.
        the rate is defined, so there is no interior P* and the rule cannot be applied; the
        dashed line is the P = 4% chosen by eye.
 
-NOTATION follows the SI text: P* is the steepest point and P the partition.  Table S5 and the
+NOTATION follows the SI text: P* is the steepest point and P the partition.  Table S6 and the
 other scripts in this repo call the partition ``p_star``.
 
 METHOD.  P runs over 0-30% in steps of 0.05 points and the rate is a centred difference over one
@@ -23,14 +23,14 @@ point on either side, so it is defined on 1-29%.  Excluding P percent of n genes
 floor(P n / 100) of them, as in ``cmn_scatter`` and Table S1.  The interval comes from resampling
 matched gene pairs with replacement within each lineage, N_BOOTSTRAP times.
 
-TABLE S5.  data/TableS5_limdi_half_max.csv holds P for every lineage and for the mean ("pooled"),
+TABLE S6.  data/TableS6_limdi_half_max.csv holds P for every lineage and for the mean ("pooled"),
 which is the cut figs 2, 4, S9, S10, S14 and Table S1 read.  ``--write-table`` rewrites it; without
 the flag the script stops if the pooled row disagrees with the P it finds.  cmn_walksim stores the
 same cut in TAIL_EXCLUSIONS, so a new pooled P also means new walk caches.
 
 Run from anywhere:  python code_figs/figS7_separating_bulk.py [--write-table]
 Inputs:             data/data_limdi/, data/data_couce/
-Output:             figs_paper/figS7_separating_bulk.pdf, and Table S5 with --write-table
+Output:             figs_paper/figS7_separating_bulk.pdf, and Table S6 with --write-table
 """
 
 import argparse
@@ -119,7 +119,7 @@ def bootstrap_interval(pairs):
 
 
 def write_table(pairs, p_pooled, interval):
-    """Table S5: P and its 95% interval for every lineage, then for the mean curve."""
+    """Table S6: P and its 95% interval for every lineage, then for the mean curve."""
     with open(cmn_scatter.HALF_MAX_TABLE, "w", newline="") as fh:
         writer = csv.writer(fh, lineterminator="\n")
         writer.writerow(["lineage", "n_genes", "p_star", "p_star_lo", "p_star_hi", "excluded"])
@@ -155,7 +155,7 @@ def finish_curve_axes(ax, ylabel, title):
 
 def main():
     parser = argparse.ArgumentParser(description="Figure S7: separating the bulk")
-    parser.add_argument("--write-table", action="store_true", help="also rewrite Table S5")
+    parser.add_argument("--write-table", action="store_true", help="also rewrite Table S6")
     args = parser.parse_args()
 
     pairs = {evolved: matched_pair(cmn_exper.limdi_gene_series(ancestor),
@@ -174,7 +174,7 @@ def main():
     if args.write_table:
         write_table(pairs, p_edge, interval)
     elif not np.isclose(p_edge / 100, cmn_scatter.limdi_half_max_cut()):
-        raise SystemExit("Table S5's pooled p differs; rerun with --write-table")
+        raise SystemExit("Table S6's pooled p differs; rerun with --write-table")
 
     fig, axes = plt.subplots(2, 2, figsize=(13.5, 13.5))
     fig.subplots_adjust(wspace=0.36, hspace=0.36)

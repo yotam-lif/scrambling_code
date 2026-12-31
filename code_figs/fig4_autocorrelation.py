@@ -54,7 +54,7 @@ Both fits use every retained effect -- no tail trimming -- so the two logliks ar
 maximised on the same sample and are directly comparable.
 
 Fits are cached in cache/shared/fgm_fits.json (``cmn_walksim.FIT_JSON``, also read by
-TableS4_fgm_params.py and the walk caches); pass --refit to recompute them, and a missing file
+TableS5_fgm_params.py and the walk caches); pass --refit to recompute them, and a missing file
 is fitted on the next run.  It also holds the unplotted REL607 (LB) and couce_2K fits;
 the six REL607 lineages' walks start from the former and the 2K -> 15K walk from the latter.
 
@@ -67,7 +67,7 @@ all probes (r100) and the probes surviving a cut of the largest-|s| ancestral ef
 defined once from the noisy ancestral measurement and then held fixed.
 
 Panel D cuts at p* = 11.25%, the pooled half-max edge of the ten retained Limdi lineages, read
-from Table S5 (row ``pooled``) -- the same cut as the Limdi panels of fig2.  Panel E cuts 4%,
+from Table S6 (row ``pooled``) -- the same cut as the Limdi panels of fig2.  Panel E cuts 4%,
 since the Couce effects are compact enough that a 10% cut would reach inside the bulk.  The
 subsets are labelled rho_All and rho_Bulk, as in fig2.  Both rank on |s| and drop the
 LARGEST-magnitude fraction, not the signed effect.  Every cache carries a wider ladder than
@@ -142,7 +142,7 @@ r100 against 0.0002 on r90).  See ``cmn/cmn_walksim.py``.
 Reads the walk caches in cache/shared/fgm_ht (``cmn_walksim``); a missing one is simulated on
 first use.
 
-Panel D's cut p* is read from data/TableS5_limdi_half_max.csv, which is read as committed:
+Panel D's cut p* is read from data/TableS6_limdi_half_max.csv, which is read as committed:
 the script that produced it is not in this repo.
 
 Run from anywhere:  python code_figs/fig4_autocorrelation.py [--refit]
@@ -229,7 +229,7 @@ MAX_INTEGER_EVALUATIONS = 10  # ceiling on the integer-n profile search
 # half, which the walk caches are built from, exactly as stored.
 EFFECT_SCALE = "log_fitness"
 
-# The fit cache is defined once, in cmn_walksim, which TableS4_fgm_params.py and the walk
+# The fit cache is defined once, in cmn_walksim, which TableS5_fgm_params.py and the walk
 # caches read it through: cache/shared/fgm_fits.json.
 FIT_JSON = cmn_walksim.FIT_JSON
 # Caches are located through the registry rather than by filename: the stems carry the
@@ -237,7 +237,7 @@ FIT_JSON = cmn_walksim.FIT_JSON
 WALK_DIR = cmn_walksim.WALK_DIR
 # Panel D's cut, the pooled Limdi half-max edge p*.  The CSV is made by
 # figS7_separating_bulk.py --write-table.
-HALF_MAX_TABLE = os.path.join(_REPO_ROOT, "data", "TableS5_limdi_half_max.csv")
+HALF_MAX_TABLE = os.path.join(_REPO_ROOT, "data", "TableS6_limdi_half_max.csv")
 R_LABELS = ("All", "Bulk")
 WALK_LEGEND_FONTSIZE = 17      # simulated / measured key
 WALK_CUT_FONTSIZE = 25         # rho_All / rho_Bulk colour key
@@ -696,10 +696,10 @@ def load_or_fit(refit):
 # ladder wide enough for every consumer, and ``cmn_walkpanel`` resolves a fraction to whatever
 # column holds it, so a panel cannot silently draw a different subset under the old label.
 #
-# Panel D cuts at the pooled Limdi half-max edge p* from Table S5, as fig2 D-E do; panel E cuts
+# Panel D cuts at the pooled Limdi half-max edge p* from Table S6, as fig2 D-E do; panel E cuts
 # 4%.  The walk caches must hold both fractions -- see ``cmn_walksim.TAIL_EXCLUSIONS``.
 def limdi_half_max_cut():
-    """The pooled half-max edge p* from Table S5, as a fraction."""
+    """The pooled half-max edge p* from Table S6, as a fraction."""
     with open(HALF_MAX_TABLE, newline="") as fh:
         for row in csv.DictReader(fh):
             if row["lineage"] == "pooled":

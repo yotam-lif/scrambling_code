@@ -88,7 +88,7 @@ READING A CACHE
 The same file also reads the caches back, so the writer and its readers cannot disagree on
 the layout. Figures 4 and S14 go
 through ``find_cache`` and ``cmn_walkpanel.curves`` (which uses ``read_cache`` and
-``column_for``), and Table S4 uses ``find_cache`` only:
+``column_for``), and Table S5 uses ``find_cache`` only:
 
     find_cache     the single cache of a transition (simulated first if there is none)
     read_cache     load one cache: latent_correlations (the model's own effects, no
@@ -142,7 +142,7 @@ from cmn import cmn_exper, cmn_simcache  # noqa: E402
 # The walk caches are simulations, so they live with the other shared ones in <repo>/cache.
 WALK_DIR = os.path.join(cmn_simcache.SHARED_DIR, "fgm_ht")
 # The FGM fits of the ancestral DFEs, made by fig4 (``load_or_fit``) and read here, by fig4
-# and by Table S4. A local result like the simulations, so it lives in the shared cache;
+# and by Table S5. A local result like the simulations, so it lives in the shared cache;
 # ``ensure_fits`` makes it when it is missing.
 FIT_JSON = os.path.join(cmn_simcache.SHARED_DIR, "fgm_fits.json")
 
@@ -150,9 +150,9 @@ FIT_JSON = os.path.join(cmn_simcache.SHARED_DIR, "fgm_fits.json")
 # 4 is the first version written by the merged engine.
 CACHE_VERSION = 4
 
-# 0.1125 is the pooled half-max edge p* of the ten retained Limdi lineages (Table S5, row
+# 0.1125 is the pooled half-max edge p* of the ten retained Limdi lineages (Table S6, row
 # ``pooled``), the Limdi cut of Figures 2 and 4. Both figures use 0.04 for Couce. Figure 4
-# reads p* from Table S5 and ``column_for`` fails if this ladder no longer holds it.
+# reads p* from Table S6 and ``column_for`` fails if this ladder no longer holds it.
 TAIL_EXCLUSIONS = (0.00, 0.02, 0.03, cmn_exper.DM25_EXCLUSIONS[1], 0.05, 0.10, 0.1125)
 EXCLUSION_MODE = "magnitude"
 
@@ -552,7 +552,7 @@ def require_mode(cache: dict[str, object], mode: str, exclusions) -> None:
 def column_for(cache: dict[str, object], fraction: float) -> int:
     """The column index holding one exclusion fraction, looked up BY VALUE.
 
-    Figures 4 and S14 use the full library plus a single cut, p* (Table S5, 11.25%) for
+    Figures 4 and S14 use the full library plus a single cut, p* (Table S6, 11.25%) for
     Limdi and 4% for Couce. Selecting a rung by its column
     number is the one mistake in this pipeline that produces a plausible wrong answer instead
     of an error: an index copied from one cache to another silently draws a different subset

@@ -2,7 +2,7 @@ r"""Shared loaders for the experimental DFE datasets (Couce, Ascensao, Limdi).
 
 One place to read and clean the raw experimental data, so every analysis script uses the
 same conventions instead of copy-pasting the file parsing. Used by fig2, fig4, figs S8,
-S9-S12 and S14, Tables S1-S4, and cmn_walksim (the published errors the simulated walks are
+S9-S12 and S14, Tables S1-S5, and cmn_walksim (the published errors the simulated walks are
 re-measured with).
 
 The loaders return the data in the minimal cleaned form each analysis builds on; analysis-
@@ -239,6 +239,15 @@ ASENCAO_MONO = {
     "U": ("U",   "REL606", "DM25", "1:100/24h full cycle 8d", 4),
 }
 
+# E_F ("Eco Eq 1"): the S and L libraries grown TOGETHER in the same flasks, in E_SLR's regime.
+# Kept apart from the monocultures because only Table S4 uses it. The release calls both strains
+# F, so the keys add the ecotype. The files are the release's E_F/data/fitness tables, and
+# build_monoculture_from_repo.py does not fetch them.
+ASENCAO_SHARED = {
+    "FS": ("F", "S", "DM25", "1:100/24h full cycle", 2),
+    "FL": ("F", "L", "DM25", "1:100/24h full cycle", 2),
+}
+
 # The four environments in which all three genotypes were assayed, as
 # (folder, media, description, ancestor letter, ((ecotype, letter), ...)).  These give the
 # ancestor -> evolved transitions; E_U has no evolved partner and appears only among the controls.
@@ -250,7 +259,9 @@ ASENCAO_MONO_ENVIRONMENTS = (
 )
 
 def asencao_mono_series(letter, rep=None, errors=False):
-    """Selection coefficients for one Ascensao monoculture strain, indexed by ``gene_ID``.
+    """Selection coefficients for one Ascensao strain, indexed by ``gene_ID``.
+
+    ``letter`` is a key of ``ASENCAO_MONO``, or of ``ASENCAO_SHARED`` for the shared flasks.
 
     ``rep=None`` gives the authors' COMBINED fit -- the same values as
     :func:`load_asencao_array`, verified identical at build time.  ``rep=1``, ``rep=2`` (and 3, 4
@@ -260,17 +271,20 @@ def asencao_mono_series(letter, rep=None, errors=False):
     The index is the gene identifier, so intersecting two of these matches genes correctly no
     matter how the two strains' gene sets differ.
     """
-    if letter not in ASENCAO_MONO:
-        raise KeyError(f"{letter!r} is not an Ascensao monoculture; expected one of "
-                       f"{sorted(ASENCAO_MONO)}")
-    n_rep = ASENCAO_MONO[letter][4]
+    strains = {**ASENCAO_MONO, **ASENCAO_SHARED}
+    if letter not in strains:
+        raise KeyError(f"{letter!r} is not an Ascensao strain; expected one of "
+                       f"{sorted(strains)}")
+    n_rep = strains[letter][4]
     if rep is not None and not 1 <= rep <= n_rep:
         raise ValueError(f"strain {letter} has replicates 1..{n_rep}, got rep={rep}")
     name = letter if rep is None else f"{letter}{rep}"
     path = os.path.join(ASENCAO_MONO_DIR, f"{name}.csv")
     if not os.path.exists(path):
-        raise FileNotFoundError(
-            f"{path} missing -- run data/data_ascensao_2/build_monoculture_from_repo.py")
+        source = ("restore it from E_F/data/fitness in the authors' release"
+                  if letter in ASENCAO_SHARED
+                  else "run data/data_ascensao_2/build_monoculture_from_repo.py")
+        raise FileNotFoundError(f"{path} missing -- {source}")
     df = pd.read_csv(path)
     if df["gene_ID"].duplicated().any():
         raise ValueError(f"{path}: duplicated gene_ID; the cache is corrupt")

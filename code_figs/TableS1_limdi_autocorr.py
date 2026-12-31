@@ -40,7 +40,7 @@ Genes are matched on the metadata row index of the .npy fitness matrices.
 ALL AND BULK. Figures S9 and S10 report Pearson r over all matched pairs (r_100) and
 over the bulk (r_89). The bulk excludes the largest floor(p* × n) absolute effects
 in the first measurement, using the ancestor for transitions and green for controls.
-The pooled p* from Table S5 is 11.25%, so 88.75% retained rounds to 89 in the column names.
+The pooled p* from Table S6 is 11.25%, so 88.75% retained rounds to 89 in the column names.
 The same fraction applies to all rows. The smallest excluded |s| (cut_89) varies by row.
 Stable sorting preserves the input order for ties. The second measurement has no role
 in the ranking.
@@ -118,11 +118,11 @@ from cmn.cmn_exper import (  # noqa: E402
 OUT_CSV = os.path.join(DATA_DIR, "TableS1_limdi_autocorr.csv")
 # Panel D of fig4 and the Limdi panels of fig2 cut at p*, the pooled half-max edge.  The CSV is
 # made by figS7_separating_bulk.py --write-table.
-HALF_MAX_TABLE = os.path.join(DATA_DIR, "TableS5_limdi_half_max.csv")
+HALF_MAX_TABLE = os.path.join(DATA_DIR, "TableS6_limdi_half_max.csv")
 
 
 def limdi_half_max_cut():
-    """The pooled half-max edge p* from Table S5, as a fraction.
+    """The pooled half-max edge p* from Table S6, as a fraction.
 
     Duplicated from fig4_autocorrelation.py rather than imported: figure and table scripts in
     this repo do not import one another.
